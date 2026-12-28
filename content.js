@@ -1,5 +1,5 @@
-/* Риддлсайд · все тексты сайта (RU / EN).
-   Чтобы поправить текст, меняй строки здесь. Структура одинаковая для ru и en. */
+/* Риддлсайд · базовые тексты сайта (RU / EN).
+   Дополнения для серий 3 и 4 лежат в december.js. Структура одинаковая для ru и en. */
 
 window.RS_DATA = {
   links: {
@@ -7,13 +7,11 @@ window.RS_DATA = {
     android: "https://play.google.com/store/apps/details?id=com.Novella.Lagerta&pcampaignid=web_share",
     tg: "https://t.me/o_obnova",
     playlist: "https://music.yandex.ru/playlists/2a23494d-1fb9-ad7d-be96-5ab066d6c45e",
-    yandexEmbed: "https://music.yandex.ru/iframe/playlist/anahadarovitch/1012",
     spotify: "https://open.spotify.com/playlist/7lqxAsnDyHr0HPuBBHi9AD",
-    spotifyEmbed: "https://open.spotify.com/embed/playlist/7lqxAsnDyHr0HPuBBHi9AD?utm_source=generator&theme=0",
     insta: "https://www.instagram.com/tyler_diiva",
     site: "c0nglomerate.github.io/riddleside"
   },
-  /* День релиза в октябре 2026 (число), чтобы обвести его на календаре. null = не обводить */
+  releaseYear: 2026, releaseMonth: 12,
   releaseDay: 28,
   numbers: { tyler: "0142", mom: "0163", diner: "0188", nate: "0131", creepy: "0117", sheriff: "101", e911: "911" }
 };
@@ -34,7 +32,7 @@ ru: {
     nav: { room: "Кабинет", map: "Карта", people: "Личные дела", case: "Дело", phone: "Телефон", pc: "Компьютер", radio: "Радио", ledger: "Ведомость" },
     play: "Играть",
     playTitle: "«Риддлсайд» в приложении Lagerta",
-    playText: "Первые две серии уже вышли. Скачай Lagerta и найди «Риддлсайд» в каталоге.",
+    playText: "Первые четыре серии уже вышли. Скачай Lagerta и найди «Риддлсайд» в каталоге.",
     tgBtn: "Канал разработчика",
     menu: "Меню",
     fileBy: "Личное дело · составила пом. шерифа Р. Линч",
@@ -62,14 +60,12 @@ ru: {
   scene: {
     flag: "Флаг висит криво с тех пор, как я здесь работаю. Поправлять не буду: это уже традиция.",
     pens: ["Шесть ручек. Пишет одна. Какая именно — каждый раз сюрприз.", "Эту ручку я одолжила у Маршалла в 2019-м. Он до сих пор ищет.", "Синяя, красная, сломанная, сломанная, сломанная, чужая."],
-    wanted: "Братья Доусон. Разыскиваются за кражу сорока садовых гномов. Тридцать девять уже нашли. Про сорокового лучше не спрашивать.",
-    wantedObs: "Они смотрят на меня. Фотографии так не умеют. Не умеют же?",
+    wantedNote: "Братья Доусон поставили шлагбаум на мосту через Тихую. Два доллара с машины. С меня взяли один. Сказали, у них скидка для сотрудников правоохранительных органов.",
+    wantedObs: "На мосту их было двое. На фотографиях тоже двое. Тогда почему я уже минут пять пытаюсь вспомнить, как звали третьего?",
     drawerR: "Запасная форма, три зажигалки и жвачка 2019 года. Две зажигалки не работают. Жвачку не трогать.",
     drawerL: "Салфетки Кэрри. Я же говорила, что стащила парочку.",
     napkinTitle: "Ящик стола",
     napkinNote: "Не выбрасывать. Кэрри не говорить.",
-    calendar: "Октябрь. В Риддлсайде это значит: дождь, туман, дождь, тыквы у соседей и снова дождь.",
-    calendarRelease: "Обведено красным: релиз. Хоть что-то в этом месяце случится вовремя.",
     frames: "Пустые рамки. Маршалл обещал повесить сюда грамоты. Обещал в 2019-м.",
     framesSome: "Грамоты. Маршалл их не вешал, я повесила сама.",
     mugSpill: ["Ну конечно.", "Отличное начало дня.", "Вытирать будет кто-нибудь другой. Например, я. Завтра."],
@@ -83,9 +79,9 @@ ru: {
     torn: "Сорвала. Легче не стало.",
     monitorObs: "ты слышишь?",
     cigs: ["В кабинете не курят. Маршалл чует дым через две стены.", "Нет. Потерпи до перекура.", "Линч, ты же обещала себе. Ну, почти обещала.", "Ладно, одну. Нет. Нет.", "Пятая попытка. Записываю в ведомость."],
-    wanted: ["РАЗЫСКИВАЮТСЯ", "Братья Доусон", "кража садовых гномов (40 шт.)", "Награда: $50"],
-    card: "Пт, 21:00 · Кэрри\nНЕ ОПАЗДЫВАТЬ", clipHead: "RIDDLESIDE COURIER", clipTitle: "Туман на 112-м: трое в кювете за неделю",
-    clipNote: "«Туман на 112-м». Трое в кювете за неделю, все трезвые. Двое говорят, что объезжали человека на обочине. Человека никто не нашёл.",
+    wanted: ["РАЗЫСКИВАЮТСЯ", "Братья Доусон", "незаконный сбор платы за проезд", "Награда: $50"],
+    card: "Пт, 21:00 · Кэрри\nНЕ ОПАЗДЫВАТЬ", clipHead: "RIDDLESIDE COURIER", clipTitle: "Куда делась яма у моста?",
+    clipNote: "«Куда делась яма у моста?» Три года дорогу к старой лесопилке объясняли одинаково. «Сразу за ямой направо». В понедельник яму заделали. К среде во двор миссис Гаррисон заехали два лесовоза.",
     cardNote: "Пятница, 21:00, Кэрри. «Не опаздывать» подчёркнуто три раза. Кэрри знает меня слишком хорошо."
   },
 
@@ -290,10 +286,8 @@ ru: {
     os: "CountyOS 98",
     owner: "Управление шерифа округа Риддлсайд",
     start: "Пуск", shutdown: "Выключить", user: "пом. шерифа Р. Линч",
-    icons: { forum: "Риддл-Онлайн", fine: "Штраф.exe", ledger: "Ведомость", secret: "ЛИЧНОЕ", trash: "Корзина", about: "О проекте.txt", music: "Музыка", mines: "Сапёр" },
-    music: { title: "Музыка", banner: "Официальный плейлист к новелле · музыка тумана", sub: "Плейлисты «Риддлсайда». Включи и листай кабинет дальше.", ya: "Яндекс Музыка", sp: "Spotify", open: "Открыть в приложении →", fallback: "Плеер не загрузился? Открой плейлист по ссылке ниже. Полные треки доступны после входа в аккаунт сервиса." },
-    mines: { title: "Сапёр", flag: "Флажок", win: "Чисто. Все мины найдены.", lose: "Бум. Отчёт о происшествии заполнять будешь сама.", hint: "ПКМ или режим «Флажок» — поставить флажок" },
-    pwTitle: "Папка защищена паролем", pw: "Пароль:", pwHint: "Подсказка: потолок", pwBad: "Неверный пароль.", ok: "OK", cancel: "Отмена",
+    icons: { forum: "Риддл-Онлайн", fine: "Штраф.exe", ledger: "Ведомость", secret: "ЛИЧНОЕ", trash: "Корзина", about: "О проекте.txt", music: "Музыка" },
+    pwTitle: "Папка защищена паролем", pw: "Пароль:", pwHint: "Включи лава-лампу на столе и посмотри на правый верхний угол монитора.", pwBad: "Неверный пароль.", ok: "OK", cancel: "Отмена",
     secretFiles: [
       { name: "сны.txt", text: "14.10 — Опять вода. Чёрная и тёплая. Я не тону, просто не могу всплыть.\n\n16.10 — Кто-то стоял у кровати и считал. Досчитал до семнадцати и замолчал. Утром на потолке всё так же семнадцать пятен. Совпадение.\n\n19.10 — Сон, где все в закусочной поворачиваются ко мне одновременно. Проснулась от собственного голоса.\n\n21.10 — Сегодня без снов. Не уверена, что это хорошо.\n\n22.10 — Если кто-то это читает: пароль надо сменить. И мне, видимо, тоже." },
       { name: "резюме_Сиэтл_ФИНАЛ_v7.doc", text: "Файл повреждён.\n\nКак и мечты." }
@@ -302,7 +296,7 @@ ru: {
       { name: "письмо_маршаллу_НЕ_ОТПРАВЛЯТЬ.txt", text: "Уважаемый шериф Маршалл,\n\nв ответ на ваше «деточка» в четверг, «деточка» в пятницу и «деточка» в присутствии окружного прокурора хочу сообщить, что\n\n[дальше зачёркнуто так сильно, что бумага бы порвалась, будь это бумага]\n\nС уважением,\nпом. шерифа Р. Линч\n\nP.S. Кресло всё ещё скрипит." },
       { name: "заявка_кресло_4.doc", text: "Прошу заменить рабочее кресло в кабинете №3.\n\nПричина: кресло скрипит.\n\nПримечание: кресло скрипело, когда я писала заявки №1, №2 и №3." }
     ],
-    about: "РИДДЛСАЙД\nвизуальная новелла · неонуар, психологический хоррор\n\nПервые две серии уже в приложении Lagerta.\n\nНовости и новые серии: t.me/o_obnova\n\nВсе персонажи и события вымышлены. Любые совпадения с реальными городами в тумане случайны.",
+    about: "РИДДЛСАЙД\nвизуальная новелла · неонуар, психологический хоррор\n\nПервые четыре серии уже в приложении Lagerta.\n\nНовости и новые серии: t.me/o_obnova\n\nВсе персонажи и события вымышлены. Любые совпадения с реальными городами в тумане случайны.",
     empty: "Пусто."
   },
 
@@ -488,7 +482,7 @@ en: {
     nav: { room: "Office", map: "Map", people: "Personnel", case: "Case file", phone: "Phone", pc: "Computer", radio: "Radio", ledger: "Record" },
     play: "Play",
     playTitle: "Riddleside in the Lagerta app",
-    playText: "The first two episodes are out. Download Lagerta and find Riddleside in the catalog.",
+    playText: "The first four episodes are out. Download Lagerta and find Riddleside in the catalog.",
     tgBtn: "Developer channel",
     menu: "Menu",
     fileBy: "Personnel file · compiled by Dep. R. Lynch",
@@ -516,14 +510,12 @@ en: {
   scene: {
     flag: "The flag has hung crooked since my first day here. I'm not fixing it. It's a tradition now.",
     pens: ["Six pens. One works. Which one is a surprise every time.", "I borrowed this pen from Marshall in 2019. He's still looking for it.", "Blue, red, broken, broken, broken, someone else's."],
-    wanted: "The Dawson brothers. Wanted for stealing forty garden gnomes. Thirty-nine have been recovered. Don't ask about the fortieth.",
-    wantedObs: "They're looking at me. Photos can't do that. Right?",
+    wantedNote: "The Dawson brothers put up a toll gate on the Quiet River bridge. Two bucks a car. They only charged me one. Law enforcement discount, apparently.",
+    wantedObs: "Two of them on the bridge. Two of them in the photos. So why have I spent the last five minutes trying to remember the third one’s name?",
     drawerR: "A spare uniform, three lighters and a pack of gum from 2019. Two of the lighters don't work. Do not touch the gum.",
     drawerL: "Carrie's napkins. I told you I stole a couple.",
     napkinTitle: "Desk drawer",
     napkinNote: "Do not throw away. Do not tell Carrie.",
-    calendar: "October. In Riddleside that means rain, fog, rain, pumpkins on the neighbors' porches, and more rain.",
-    calendarRelease: "Circled in red: release day. At least something this month happens on time.",
     frames: "Empty frames. Marshall promised to hang certificates here. He promised in 2019.",
     framesSome: "Certificates. Marshall never hung them, so I did it myself.",
     mugSpill: ["Of course.", "Great start to the day.", "Someone else will clean it up. Me, for example. Tomorrow."],
@@ -537,9 +529,9 @@ en: {
     torn: "Tore it off. Didn't help.",
     monitorObs: "can you hear it?",
     cigs: ["No smoking in the office. Marshall can smell it through two walls.", "No. Wait for your break.", "Lynch, you promised yourself. Well, almost.", "Fine, just one. No. No.", "Fifth try. That's going on the record."],
-    wanted: ["WANTED", "The Dawson brothers", "theft of garden gnomes (40)", "Reward: $50"],
-    card: "Fri, 9 PM · Carrie\nDON'T BE LATE", clipHead: "RIDDLESIDE COURIER", clipTitle: "Fog on Highway 112: three cars in the ditch this week",
-    clipNote: "“Fog on Highway 112.” Three cars in the ditch this week, all drivers sober. Two say they swerved to avoid someone on the shoulder. Nobody found anyone.",
+    wanted: ["WANTED", "The Dawson brothers", "unauthorized bridge tolls", "Reward: $50"],
+    card: "Fri, 9 PM · Carrie\nDON'T BE LATE", clipHead: "RIDDLESIDE COURIER", clipTitle: "What happened to the pothole?",
+    clipNote: "“What happened to the pothole?” For three years, directions to the old mill were simple. “Hang a right just past the pothole by the bridge.” On Monday someone filled it in. By Wednesday two logging trucks had pulled into Mrs. Garrison’s yard.",
     cardNote: "Friday, 9 PM, Carrie. “Don't be late” underlined three times. Carrie knows me too well."
   },
 
@@ -744,10 +736,8 @@ en: {
     os: "CountyOS 98",
     owner: "Riddleside County Sheriff's Office",
     start: "Start", shutdown: "Shut down", user: "Dep. R. Lynch",
-    icons: { forum: "RiddleTalk", fine: "Citation.exe", ledger: "Record", secret: "PRIVATE", trash: "Recycle Bin", about: "About.txt", music: "Music", mines: "Minesweeper" },
-    music: { title: "Music", banner: "The official playlist for the novel · music in the fog", sub: "The Riddleside playlists. Press play and keep exploring the office.", ya: "Yandex Music", sp: "Spotify", open: "Open in the app →", fallback: "Player didn't load? Open the playlist with the link below. Full tracks play when you're signed in to the service." },
-    mines: { title: "Minesweeper", flag: "Flag", win: "All clear. Every mine found.", lose: "Boom. You're filing that incident report yourself.", hint: "Right-click or Flag mode to place a flag" },
-    pwTitle: "This folder is password protected", pw: "Password:", pwHint: "Hint: the ceiling", pwBad: "Wrong password.", ok: "OK", cancel: "Cancel",
+    icons: { forum: "RiddleTalk", fine: "Citation.exe", ledger: "Record", secret: "PRIVATE", trash: "Recycle Bin", about: "About.txt", music: "Music" },
+    pwTitle: "This folder is password protected", pw: "Password:", pwHint: "Turn on the lava lamp on the desk and look at the top right corner of the monitor.", pwBad: "Wrong password.", ok: "OK", cancel: "Cancel",
     secretFiles: [
       { name: "dreams.txt", text: "10/14 — Water again. Black and warm. I'm not drowning. I just can't come up.\n\n10/16 — Someone stood by the bed and counted. Got to seventeen and stopped. In the morning there were still seventeen stains on the ceiling. Coincidence.\n\n10/19 — The dream where everyone in the diner turns to look at me at the same time. Woke up to the sound of my own voice.\n\n10/21 — No dreams tonight. Not sure that's a good thing.\n\n10/22 — If anyone is reading this: the password needs changing. So do I, apparently." },
       { name: "resume_Seattle_FINAL_v7.doc", text: "File is corrupted.\n\nSo are the dreams." }
@@ -756,7 +746,7 @@ en: {
       { name: "letter_to_marshall_DO_NOT_SEND.txt", text: "Dear Sheriff Marshall,\n\nin response to your “sweetheart” on Thursday, your “sweetheart” on Friday, and your “sweetheart” in front of the county prosecutor, I would like to inform you that\n\n[the rest is crossed out so hard it would have torn through the paper, if it were paper]\n\nRespectfully,\nDep. R. Lynch\n\nP.S. The chair still creaks." },
       { name: "chair_request_4.doc", text: "I request a replacement for the office chair in office no. 3.\n\nReason: the chair creaks.\n\nNote: the chair also creaked while I was writing requests no. 1, no. 2 and no. 3." }
     ],
-    about: "RIDDLESIDE\na visual novel · neo-noir, psychological horror\n\nThe first two episodes are out now in the Lagerta app.\n\nNews and new episodes: t.me/o_obnova\n\nAll characters and events are fictional. Any resemblance to real towns in the fog is purely coincidental.",
+    about: "RIDDLESIDE\na visual novel · neo-noir, psychological horror\n\nThe first four episodes are out now in the Lagerta app.\n\nNews and new episodes: t.me/o_obnova\n\nAll characters and events are fictional. Any resemblance to real towns in the fog is purely coincidental.",
     empty: "Empty."
   },
 

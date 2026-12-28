@@ -1,4 +1,4 @@
-/* Риддлсайд · логика сайта. Тексты лежат в content.js */
+/* Риддлсайд · логика сайта. Тексты в content.js и december.js */
 (() => {
 'use strict';
 const D = window.RS_DATA, TX = window.RS_TEXT;
@@ -143,7 +143,7 @@ function ach(id) {
   tone([660, 990], 0.12, 0.05); setTimeout(() => tone([880, 1320], 0.18, 0.05), 120);
   updateFrames();
   if (cur && cur.id === 'ledger') renderCur();
-  if (Object.keys(S.ach).length >= L.ledger.list.length) setTimeout(() => note(L.ledger.allDone), 1600);
+  if (achCount() >= L.ledger.list.length) setTimeout(() => note(L.ledger.allDone), 1600);
 }
 const achCount = () => L.ledger.list.filter(a => S.ach[a.id]).length;
 
@@ -155,9 +155,10 @@ const HS = () => [
   { id: 'frames2', b: [60.3, 8, 15, 13.8], tip: 'frames', act: framesClick, down: true },
   { id: 'frames3', b: [56.2, 0, 19, 6.8], tip: 'frames', act: framesClick, down: true },
   { id: 'flag', b: [12, 0, 40, 7], tip: 'flag', act: () => note(L.scene.flag), down: true },
-  { id: 'wanted', b: [24.4, 14.4, 7.7, 12], tip: 'wanted', act: () => note(sess.obs ? L.scene.wantedObs : L.scene.wanted) },
+  { id: 'wanted', b: [24.4, 14.4, 7.7, 12], tip: 'wanted', act: () => note(sess.obs ? L.scene.wantedObs : L.scene.wantedNote) },
   { id: 'map', b: [33, 8.7, 23.5, 24], tip: 'map', go: 'map' },
-  { id: 'calendar', b: [60.8, 24.5, 15, 15.5], tip: 'calendar', act: () => note(L.scene.calendar + (D.releaseDay ? '\n' + L.scene.calendarRelease : '')) },
+  { id: 'calendar', b: [60.8, 24.5, 15, 15.5], tip: 'calendar', act: openDate },
+  { id:'disc', b:[22.3,61.1,8.7,4.2],tip:'disc',act:()=>openOv('pc',{win:'music'}) },
   { id: 'radio', b: [80.5, 6.5, 14, 12], tip: 'radio', go: 'radio', down: true },
   { id: 'cigs', b: [80.2, 15.6, 5.8, 3.8], tip: 'cigs', act: cigsClick },
   { id: 'card', b: [25.2, 9.2, 6.4, 4.8], tip: 'note', act: () => { note(L.scene.cardNote); click(); }, down: true },
@@ -173,7 +174,7 @@ const HS = () => [
   { id: 'st1', b: LAY.st1, tip: 'st1', layer: 'st1', act: () => stickerClick('st1') },
   { id: 'st2', b: LAY.st2, tip: 'st2', layer: 'st2', act: () => stickerClick('st2') },
   { id: 'drawerL', b: [1, 75, 22, 14], tip: 'drawerL', act: openNapkins },
-  { id: 'drawerR', b: [77.5, 72, 21.5, 16], tip: 'drawerR', act: () => { note(L.scene.drawerR); click(); } }
+  { id: 'drawerR', b: [77.5, 72, 21.5, 16], tip: 'drawerR', act: receipt }
 ];
 function frameArt(b, cls, inner) { return box(h('div', { class: 'frame-art ' + cls, html: inner }), b); }
 function buildScene() {
@@ -181,6 +182,8 @@ function buildScene() {
   scene.append(h('img', { class: 'bg', src: 'assets/img/bg.webp', alt: '', draggable: 'false' }));
   // monitor glow
   scene.append(h('div', { class: 'screen deco' }, h('span', { class: 'idle' }, 'CountyOS 98'), h('span', { class: 'obs-msg' }, L.scene.monitorObs)));
+  // A trace under the sticky note remains legible in the lamplight.
+  scene.append(box(h('span',{class:'deco monitor-trace',hidden:!sess.torn.has('st2')},L.scene.st2Obs),LAY.st2));
   // diploma + certificate frames
   scene.append(frameArt([12.6, 10.4, 7.8, 8.6], 'diploma', `<div class="cert"><b>DIPLOMA</b><i></i><i style="width:50%"></i><div class="seal"></div></div>`));
   const certHTML = `<div class="cert"><b>${esc(L.ledger.certTitle)}</b><i></i><i style="width:55%"></i><div class="seal"></div></div>`;
@@ -196,12 +199,7 @@ function buildScene() {
   scene.append(box(h('div', { class: 'deco clipping' }, h('i', { class: 'pushpin' }), h('small', {}, L.scene.clipHead), h('b', {}, L.scene.clipTitle), h('span'), h('span'), h('span'), h('span')), [24.9, 27.5, 7.2, 6.8]));
   scene.append(h('div', { class: 'deco strings', html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%"><path d="M28.5 27.6 Q 40 25.5 51.94 19.47" /><path d="M28.3 14.6 Q 38 22 49.32 26.02" /></svg>' }));
   scene.append(h('div', { class: 'tally deco', html: tallySVG() }));
-  // calendar ring
-  if (D.releaseDay) {
-    const idx = D.releaseDay + 3, col = idx % 7, row = Math.floor(idx / 7);
-    const cx = (692 + 23.7 * (col + .5)) / 1136 * 100, cy = (275 + row * 19.7) / 944 * 100;
-    scene.append(box(h('div', { class: 'cal-ring' }), [cx - 1.5, cy - 1.6, 3, 3.2]));
-  }
+  scene.append(calendar(),box(h('div',{class:'deco burned-disc'},h('b',{},'Draft04')), [22.3,61.1,8.7,4.2]));
   // layers
   const L2 = (k, src, cls) => { const el = box(h('img', { class: 'layer ' + (cls || ''), src: `assets/img/${src}.webp`, alt: '', draggable: 'false' }), LAY[k]); layers[k] = el; scene.append(el); return el; };
   L2('phone', 'l_phone');
@@ -273,7 +271,10 @@ function stickerClick(k) {
   if (sess.stClicks[k] === 1) { note(k === 'st2' && sess.obs ? L.scene.st2Obs : L.scene[k]); click(); return; }
   sess.torn.add(k); snd('paper', 0.5);
   layers[k].classList.add('torn'); layers[k + 't'].classList.add('torn');
-  setTimeout(() => { layers[k].classList.add('off'); layers[k + 't'].style.opacity = 0; }, 900);
+  setTimeout(() => {
+    layers[k].classList.add('off'); layers[k + 't'].style.opacity = 0;
+    if(k==='st2') $('.monitor-trace',scene).hidden=false;
+  }, 900);
   const btn = $(`.hs[data-id="${k}"]`, scene); if (btn) btn.remove();
   note(L.scene.torn);
   if (sess.torn.size >= 2) ach('stickers');
@@ -352,7 +353,7 @@ function openOv(id, opts, fromRoute) {
     h('div', { class: 'ov-head' }, h('h2', {}, titleOf(id)), x), body);
   overlays.append(el);
   cur = { id, el, body, opts: opts || {} };
-  BUILD[id](body, cur.opts);
+  BUILD[id](body, cur.opts);refreshDeck();
   if (!fromRoute) { try { history.pushState(null, '', '#' + id); } catch (e) { } }
   $$('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.go === id ? 'true' : 'false'));
   setTimeout(() => x.focus({ preventScroll: true }), 30);
@@ -360,7 +361,7 @@ function openOv(id, opts, fromRoute) {
 function renderCur() { if (!cur) return; const st = cur.body.scrollTop; cur.cleanup?.(); cur.cleanup = null; cur.body.innerHTML = ''; cur.el.querySelector('.ov-head h2').textContent = titleOf(cur.id); BUILD[cur.id](cur.body, cur.opts); cur.body.scrollTop = st; }
 function closeOv(silent) {
   if (!cur) return;
-  cur.cleanup?.(); const id = cur.id; cur.el.remove(); cur = null;
+  cur.cleanup?.(); const id = cur.id; cur.el.remove(); cur = null;refreshDeck();
   if (id === 'case') resetFolder();
   if (!silent && location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
   $$('#nav button').forEach(b => b.setAttribute('aria-current', 'false'));
@@ -382,8 +383,8 @@ function openPlay() {
 }
 
 /* ---------------- MAP ---------------- */
-const MAPXY = { diner: [826, 300], motel: [890, 352], sheriff: [556, 300], bar: [500, 392], house: [408, 488], elm: [708, 546], forest: [226, 214] };
-const MAPFOG = [[330, 236], [128, 350], [62, 414], [640, 444], [650, 248], [600, 396]];
+const MAPXY = { diner: [826, 300], motel: [890, 352], sheriff: [556, 300], bar: [500, 392], house: [408, 488], elm: [708, 546], forest: [226, 214], pumps:[940,244], garage:[755,378], market:[603,486], cafe:[660,300], judyhome:[355,362], cemetery:[450,173], cut:[829,128] };
+const MAPFOG = [[120, 378], [535, 598]];
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function mapSVG() {
   const r = mulberry(11), lb = L.map.labels;
@@ -447,14 +448,24 @@ BUILD.map = (body, opts) => {
   paper.addEventListener('pointerleave', () => { night.style.setProperty('--mx', '-500px'); });
   const card = h('aside', { class: 'loc-card paper', 'aria-live': 'polite' });
   const pins = {};
-  L.map.places.forEach((p, i) => {
+  const places=[...L.map.places];
+  if(S.seen.threads.includes('sap')) places.push({id:'cut',name:tr('Старая вырубка','Old clear-cut'),sub:tr('За мотелем • шоссе №9','Past the motel • Highway 9'),text:tr('Делянка, которая выгорела в девяносто восьмом. Дальше только гравий и старая лесовозная дорога. До ручья я бы одна не пошла.','Burned in ’98. Just gravel and an old logging road beyond it. I wouldn’t go down to the creek alone.')});
+  const hidden=id=>!S.reveal4 && ['cemetery','judyhome'].includes(id);
+  const warning=tr('Материалы 4-й серии','Episode 4 spoilers');
+  places.forEach((p, i) => {
     const [x, y] = MAPXY[p.id];
-    const b = h('button', { class: 'pin' + (S.seen.places.includes(p.id) ? ' seen' : ''), style: { left: x / 10 + '%', top: y / 7 + '%' }, 'aria-label': p.name, onclick: () => { click(); show(p.id); } }, h('span', {}, h('i', {}, i + 1)));
+    const b = h('button', { class: 'pin' + (S.seen.places.includes(p.id) ? ' seen' : ''), style: { left: x / 10 + '%', top: y / 7 + '%' }, 'aria-label': hidden(p.id)?warning+' · '+(i+1):p.name, onclick: () => { click(); show(p.id); } }, h('span', {}, h('i', {}, i + 1)));
     pins[p.id] = b; paper.append(b);
   });
   MAPFOG.forEach(([x, y]) => paper.append(h('button', { class: 'pin fog', style: { left: x / 10 + '%', top: y / 7 + '%' }, 'aria-label': '?', onclick: () => { click(); note(rnd(L.map.fog)); noiseBurst(.25, .03); } }, h('span'))));
   function show(id) {
-    const p = L.map.places.find(q => q.id === id); if (!p) return;
+    const p=places.find(q=>q.id===id); if(!p)return;
+    if(hidden(id)){
+      card.replaceChildren(h('h3',{},warning),h('p',{},tr('Название и фотография раскрывают сюжет. Открыть обе локации?','The names and photos reveal plot details. Show both locations?')),
+      h('button',{class:'mini-btn dark',onclick:()=>{S.reveal4=true;save();opts.place=id;renderCur()}},tr('Показать','Show')),
+      h('button',{class:'mini-btn',onclick:()=>show(hidden(opts.place)?'diner':opts.place||'diner')},tr('Назад','Back')));return;
+    }
+    if(id==='cut')ach('gravel');
     Object.values(pins).forEach(b => b.removeAttribute('aria-current')); pins[id].setAttribute('aria-current', 'true'); pins[id].classList.add('seen');
     if (!S.seen.places.includes(id)) { S.seen.places.push(id); save(); }
     if (L.map.places.every(q => S.seen.places.includes(q.id))) ach('map');
@@ -462,12 +473,13 @@ BUILD.map = (body, opts) => {
     card.innerHTML = '';
     const fx = { diner: 'fx-neon', bar: 'fx-pulse', sheriff: 'fx-tube', house: 'fx-tube', elm: 'fx-pulse' }[id] || '';
     const ph = h('div', { class: 'ph' });
-    if (id === 'motel') ph.append(h('div', { class: 'fogged' }, L.map.noPhoto));
+    if (id === 'motel' || id==='cut') ph.append(h('div', { class: 'fogged' }, L.map.noPhoto));
     else { ph.append(h('img', { src: `assets/img/loc_${id}.webp`, alt: p.name, class: fx, loading: 'lazy' })); if (id === 'forest' || id === 'house') ph.append(h('div', { class: 'mist' })); }
     card.append(ph, h('h3', {}, p.name), h('div', { class: 'sub' }, p.sub), h('p', { class: 'txt' }, p.text));
     if (p.obs && sess.obs) card.append(h('div', { class: 'obs' }, h('small', {}, L.map.obsLabel), p.obs));
   }
   wrap.append(h('div', {}, paper, h('p', { class: 'map-hint' }, (isTouch ? L.map.hintTouch : L.map.hint) + ' · ' + L.map.legend)), card);
+  if(S.reveal4)wrap.firstChild.append(h('button',{class:'mini-btn',onclick:()=>{S.reveal4=false;save();opts.place='diner';renderCur()}},tr('Скрыть спойлеры 4-й серии','Hide episode 4 spoilers')));
   body.append(wrap);
   show(opts.place || 'diner');
 };
@@ -491,7 +503,7 @@ BUILD.people = (body, opts) => {
   const sheet = h('article', { class: 'file-sheet paper' });
   list.forEach(p => tabs.append(h('button', { 'data-id': p.id, class: S.seen.people.includes(p.id) ? 'seen' : '', onclick: () => { render(p.id); snd('paper', 0.35); } }, p.name.replace(/ «.+»/, '').replace(/ “.+”/, ''))));
   function render(id) {
-    sel = id; cur.opts.id = id; S.lastPerson = id;
+    if(id==='julian')ach('jules');sel = id; cur.opts.id = id; S.lastPerson = id;
     if (!S.seen.people.includes(id)) S.seen.people.push(id);
     save();
     if (list.every(p => S.seen.people.includes(p.id))) ach('people');
@@ -520,8 +532,9 @@ BUILD.case = (body, opts) => {
   const wrap = h('div', { class: 'case-wrap' });
   const stageEl = h('div', { class: 'case-stage' }), mob = h('div', { class: 'case-mobile' });
   wrap.append(stageEl, mob); body.append(wrap);
-  const photoFor = i => i === 2 ? h('div', { class: 'flap-photo' }, h('div', { class: 'fogged' }, '?'), h('span', {}, '#3')) :
-    h('div', { class: 'flap-photo' }, h('img', { src: `assets/img/loc_${i === 0 ? 'diner' : 'bar'}.webp`, alt: '' }), h('span', {}, '#' + (i + 1)));
+  const locked=L.case.eps.length-1;
+  const photoFor = i => i === locked ? h('div', { class: 'flap-photo' }, h('div', { class: 'fogged' }, '?'), h('span', {}, '#'+(locked+1))) :
+    h('div', { class: 'flap-photo' }, h('img', { src: `assets/img/loc_${['diner','bar','pumps','cafe'][i]}.webp`, alt: '' }), h('span', {}, '#' + (i + 1)));
   const card = () => h('button', { class: 'bizcard', onclick: () => { note(L.case.card); ach('card'); click(); } }, h('b', {}, 'NATHAN HUGHES'), h('i', {}, 'Attorney at Law'), h('small', {}, 'Seattle, WA · 555-0131'));
   function lockedTry() {
     S.classified = (S.classified || 0) + 1; save();
@@ -532,26 +545,26 @@ BUILD.case = (body, opts) => {
   }
   function pageContent(i, mobile) {
     const e = L.case.eps[i], out = [];
-    if (mobile || i === 2) out.push(h('span', { class: 'stamp' }, e.stamp)); out.push(h('h3', {}, e.n), h('h4', {}, e.t));
+    if (mobile || i === locked) out.push(h('span', { class: 'stamp' }, e.stamp)); out.push(h('h3', {}, e.n), h('h4', {}, e.t));
     e.text.split('\n').forEach(t => out.push(h('p', {}, t)));
-    if (i < 2) { out.push(h('p', { class: 'path' }, L.case.path), h('div', { class: 'stores' }, storeBtns())); }
+    if (i < locked) { out.push(h('p', { class: 'path' }, L.case.path), h('div', { class: 'stores' }, storeBtns())); }
     else out.push(h('div', { class: 'stores' }, h('a', { class: 'store', href: D.links.tg, target: '_blank', rel: 'noopener', html: ICON.tg + '<span>' + esc(L.ui.tgBtn) + '</span>' })));
     return out;
   }
   function render(i) {
-    if (i === 2 && ep === 2) lockedTry();
+    if (i === locked && ep === locked) lockedTry();
     ep = i; cur.opts.ep = i;
     stageEl.innerHTML = '';
-    const flap = h('div', { class: 'case-flap' }, photoFor(i)); if (i < 2) flap.append(h('span', { class: 'stamp flap-stamp' }, L.case.eps[i].stamp)); if (i === 1) flap.append(card());
+    const flap = h('div', { class: 'case-flap' }, photoFor(i)); if (i < locked) flap.append(h('span', { class: 'stamp flap-stamp' }, L.case.eps[i].stamp)); if (i === 1) flap.append(card());
     const page = h('div', { class: 'case-page' }, ...pageContent(i));
-    if (i === 2) { const lk = h('button', { class: 'locked-3', onclick: lockedTry }, h('span', { class: 'stamp' }, L.case.eps[2].stamp)); page.append(lk); }
+    if (i === locked) { const lk = h('button', { class: 'locked-3', onclick: lockedTry }, h('span', { class: 'stamp' }, L.case.eps[locked].stamp)); page.append(lk); }
     const tabs = h('div', { class: 'case-tabs' }, L.case.tabs.map((t, k) => h('button', { 'aria-current': k === i ? 'true' : 'false', onclick: () => { snd('paper', 0.4); render(k); } }, t)));
     stageEl.append(flap, page, tabs);
     mob.innerHTML = '';
     const mt = h('div', { class: 'cm-tabs' }, L.case.tabs.map((t, k) => h('button', { 'aria-current': k === i ? 'true' : 'false', onclick: () => { snd('paper', 0.4); render(k); } }, t)));
     const row = h('div', { class: 'cm-row' }, photoFor(i)); if (i === 1) row.append(card());
     const sh = h('div', { class: 'cm-sheet paper' }, row, ...pageContent(i, true));
-    if (i === 2) sh.addEventListener('click', e => { if (!e.target.closest('a')) lockedTry(); });
+    if (i === locked) sh.addEventListener('click', e => { if (!e.target.closest('a')) lockedTry(); });
     mob.append(mt, sh);
   }
   render(ep);
@@ -851,7 +864,9 @@ const FREQS = [88.3, 92.4, 96.1, 103.7];
 const stationAt = f => FREQS.findIndex(x => Math.abs(f - x) < 0.5);
 let tickerT = null, whisperT = null;
 function radioApply() {
-  const st = stationAt(R.f), off = S.muted || !R.on || sess.intro || sess.extMusic || PH.state !== 'idle';
+  if(PH.state!=='idle' && deckActive)pauseDeck();
+  deck.muted=S.muted;
+  const st = stationAt(R.f), off = S.muted || !R.on || sess.intro || deckActive || PH.state !== 'idle';
   const duck = 1; const onCall = PH.state !== 'idle';
   const play = (el, on, vol) => { if (on) { el.volume = Math.max(0, Math.min(1, vol)); if (el.paused) { el.preload = 'auto'; const p = el.play(); if (p && p.catch) p.catch(() => { }); } } else if (!el.paused) el.pause(); };
   play(theme, !off && st === 0, R.vol * duck);
@@ -863,14 +878,15 @@ function radioApply() {
 }
 BUILD.radio = body => {
   const r = L.radio;
+  if(deckActive)R.on=false;
   const needle = h('div', { class: 'needle' }), stName = h('div', { class: 'st' });
   const scale = h('div', { class: 'scale' }, ['88', '92', '96', '100', '104', '108'].map(t => h('span', {}, t)));
   const win = h('div', { class: 'dial-win' }, scale, needle, stName);
   const knob = h('div', { class: 'knob', 'aria-hidden': 'true' });
   const tune = h('input', { type: 'range', id: 'rtune', min: 875, max: 1080, step: 1, value: Math.round(R.f * 10), 'aria-label': r.tune });
   const vol = h('input', { type: 'range', id: 'rvol', min: 0, max: 100, value: Math.round(R.vol * 100), 'aria-label': r.vol });
-  const pwr = h('button', { class: 'pwr', 'aria-pressed': String(R.on), onclick: () => { R.on = !R.on; pwr.setAttribute('aria-pressed', String(R.on)); click(); radioApply(); upd(); } }, 'ON / OFF');
-  const presets = h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, FREQS.map(f => h('button', { class: 'pwr', onclick: () => { R.f = f; tune.value = Math.round(f * 10); if (!R.on) { R.on = true; pwr.setAttribute('aria-pressed', 'true'); } click(); upd(true); } }, f.toFixed(1))));
+  const pwr = h('button', { class: 'pwr', 'aria-pressed': String(R.on), onclick: () => { if(deckActive)pauseDeck(); R.on = !R.on; pwr.setAttribute('aria-pressed', String(R.on)); click(); radioApply(); upd(); } }, 'ON / OFF');
+  const presets = h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, FREQS.map(f => h('button', { class: 'pwr', onclick: () => { if(deckActive)pauseDeck(); R.f = f; tune.value = Math.round(f * 10); if (!R.on) { R.on = true; pwr.setAttribute('aria-pressed', 'true'); } click(); upd(true); } }, f.toFixed(1))));
   const ticker = h('div', { class: 'ticker', 'aria-live': 'polite' });
   const radio = h('div', { class: 'radio' }, h('div', { class: 'grille' }), h('div', { class: 'radio-face' }, win, h('label', { for: 'rtune' }, r.tune, tune), h('div', { class: 'knobs' }, knob, h('label', { for: 'rvol', style: { flex: 1 } }, r.vol, vol)), h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } }, pwr, presets)));
   const pl = h('button', { class: 'linkbtn', onclick: () => openOv('pc', { win: 'music' }) }, '♪ ' + r.playlist + ' →');
@@ -896,7 +912,7 @@ BUILD.radio = body => {
       } else ticker.textContent = r.static;
     }
   }
-  tune.addEventListener('input', () => upd()); vol.addEventListener('input', () => upd());
+  tune.addEventListener('input', () => {if(deckActive){pauseDeck();R.on=true;pwr.setAttribute('aria-pressed','true')}upd()}); vol.addEventListener('input', () => upd());
   upd(true);
   cur.cleanup = () => { clearInterval(tickerT); clearInterval(whisperT); radioTrackChanged = null; };
 };
@@ -909,7 +925,8 @@ BUILD.ledger = body => {
   const ul = h('ul', { class: 'ach-list' }, list.map(a => h('li', { class: S.ach[a.id] ? 'got' : '' }, h('img', { src: `assets/img/${STAT_IMG[a.s]}.webp`, alt: '' }), h('div', {}, h('b', {}, a.t), h('span', {}, a.d)), h('span', { class: 'chk' }, '✓'))));
   const n = achCount(), all = n >= list.length;
   let sure = false;
-  const reset = h('button', { class: 'mini-btn', onclick: () => { if (!sure) { sure = true; reset.textContent = g.resetSure; return; } S.ach = {}; S.seen = { places: [], people: [], threads: [] }; S.calls = {}; S.reached = []; S.walkie = 0; S.classified = 0; S.hack = false; save(); updateFrames(); renderCur(); } }, g.reset);
+  const reset = h('button', { class: 'mini-btn', onclick: () => { if (!sure) { sure = true; reset.textContent = g.resetSure; return; } S.ach = {}; delete S.shift; delete S.record; delete S.heard; delete S.listen; delete S.decIntro; delete S.reveal4; S.seen = { places: [], people: [], threads: [] }; S.calls = {}; S.reached = []; S.walkie = 0; S.classified = 0; S.hack = false; save(); updateFrames(); renderCur(); } }, g.reset);
+  if(S.ach.mines)ul.append(h('li',{class:'got'},h('img',{src:'assets/img/ic_rep.webp',alt:''}),h('div',{},h('b',{},tr('Сапёр','Minesweeper')),h('span',{},tr('Архивная награда · вне зачёта','Legacy award · bonus'))),h('span',{class:'chk'},'✓')));
   const foot = h('div', { class: 'ledger-foot' }, h('span', { class: 'done' }, `${n} ${g.of} ${list.length}`), h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, all ? h('button', { class: 'mini-btn dark', onclick: () => certDownload() }, g.certBtn) : null, reset));
   body.append(h('div', { class: 'ledger paper' }, h('h3', {}, g.title), h('div', { class: 'sub' }, g.sub), tally, ul, foot));
 };
@@ -920,28 +937,32 @@ BUILD.pc = body => {
   const os = h('div', { class: 'os' });
   os.append(h('div', { class: 'wall' }, h('img', { src: 'assets/img/ic_rep.webp', alt: '' }), h('b', {}, P.owner), h('small', {}, P.os)));
   const icons = h('div', { class: 'icons' });
-  const items = [['forum', ICON.globe, winForum], ['music', ICON.music, winMusic], ['fine', ICON.fine, winFine], ['mines', ICON.mine, winMines], ['ledger', ICON.star, () => openOv('ledger')], ['secret', ICON.lock, openSecret], ['trash', ICON.trash, () => winFolder(P.icons.trash, P.trashFiles)], ['about', ICON.doc, () => winText(P.icons.about, P.about)]];
+  const items = [['forum', ICON.globe, winForum], ['music', ICON.music, winMusic], ['fine', ICON.fine, winFine], ['overtime', piece(1), winOvertime], ['archive',ICON.doc,archive], ['bridge',ICON.doc,winBridge], ['ledger', ICON.star, () => openOv('ledger')], ['secret', ICON.lock, openSecret], ['trash', ICON.trash, () => winFolder(P.icons.trash, P.trashFiles)], ['about', ICON.doc, () => winText(P.icons.about, P.about)]];
   items.forEach(([k, svg, fn]) => icons.append(h('button', { class: 'dicon', onclick: () => { click(); fn(); } }, h('span', { html: svg }), h('span', {}, P.icons[k]))));
   const clock = h('div', { class: 'clock' });
   let menu = null;
-  const startBtn = h('button', { class: 'startbtn', onclick: () => { click(); if (menu) { menu.remove(); menu = null; return; } menu = h('div', { class: 'startmenu' }, h('div', { class: 'side' }, P.os), h('div', { class: 'items' }, h('div', { class: 'who' }, P.user), h('button', { onclick: () => winForum() }, P.icons.forum), h('button', { onclick: () => winFine() }, P.icons.fine), h('button', { onclick: () => closeOv() }, P.shutdown))); os.append(menu); } }, h('img', { src: 'assets/img/ic_rep.webp', alt: '' }), P.start);
+  const startBtn = h('button', { class: 'startbtn', onclick: () => { click(); if (menu) { menu.remove(); menu = null; return; } menu = h('div', { class: 'startmenu' }, h('div', { class: 'side' }, P.os), h('div', { class: 'items' }, h('div', { class: 'who' }, P.user), h('button', { onclick: () => winForum() }, P.icons.forum), h('button', { onclick: () => winFine() }, P.icons.fine),h('button',{onclick:winMusic},P.icons.music),h('button',{onclick:winOvertime},P.icons.overtime), h('button', { onclick: () => closeOv() }, P.shutdown))); os.append(menu); } }, h('img', { src: 'assets/img/ic_rep.webp', alt: '' }), P.start);
   const bar = h('div', { class: 'taskbar' }, startBtn, clock);
   os.append(icons, bar);
-  os.addEventListener('click', e => { if (menu && !e.target.closest('.startmenu,.startbtn')) { menu.remove(); menu = null; } });
+  os.addEventListener('click', e => { if (menu && !e.target.closest('.startbtn')) { menu.remove(); menu = null; } });
   body.append(h('div', { class: 'pc-wrap' }, h('div', { class: 'monitor' }, os)));
   const tick = () => { const d = new Date(); clock.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
   tick(); const ti = setInterval(tick, 20000);
-  cur.cleanup = () => { clearInterval(ti); clearInterval(sess.msTimer); if (sess.extMusic) { sess.extMusic = false; radioApply(); } };
-  cur.os = os;
-  if (cur.opts.win === 'forum') winForum(); else if (cur.opts.win === 'music') winMusic(); else if (cur.opts.win === 'mines') winMines();
+  cur.cleanup = () => { clearInterval(ti); refreshDeck(); };
+  cur.os = os;refreshDeck();
+  if (cur.opts.win === 'forum') winForum(cur.opts.boardPage||cur.opts.thread); else if (cur.opts.win === 'music') winMusic(); else if(cur.opts.win==='overtime')winOvertime();else if(cur.opts.win==='archive')archive();else if(cur.opts.win==='bridge')winBridge();
 };
 function openWin(title, content, small) {
   const os = cur && cur.os; if (!os) return null;
   $$('.win', os).forEach(w => w.remove());
   const w = h('div', { class: 'win' + (small ? ' small' : ''), role: 'dialog', 'aria-label': title },
-    h('div', { class: 'bar' }, h('span', {}, title), h('button', { class: 'wx', 'aria-label': L.ui.close, onclick: () => { click(); w.remove(); }, html: '<svg viewBox="0 0 10 10" width="9" height="9"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#000" stroke-width="1.8"/></svg>' })),
+    h('div', { class: 'bar' }, h('span', {}, title), h('button', { class: 'wx', 'aria-label': L.ui.close, onclick: () => { click(); w.remove();cur.opts.win=null;refreshDeck(); }, html: '<svg viewBox="0 0 10 10" width="9" height="9"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#000" stroke-width="1.8"/></svg>' })),
     h('div', { class: 'content' }, content));
-  os.append(w); return w;
+  os.append(w); cur.opts.win=null;refreshDeck();return w;
+}
+function winBridge() {
+  winText(L.pc.icons.bridge,L.pc.bridgeNote);
+  cur.opts.win='bridge';
 }
 function winText(name, text) { openWin(name + ' — Notepad', h('pre', { class: 'notepad' }, text)); }
 function winFolder(title, files) {
@@ -958,125 +979,627 @@ function openSecret() {
     const v = inp.value.trim().toLowerCase();
     if (['17', 'семнадцать', 'seventeen'].includes(v)) { S.hack = true; save(); ach('hack'); winFolder(P.icons.secret, P.secretFiles); }
     else { err.textContent = P.pwBad; inp.select(); tone([180], .25, .06); }
-  } }, h('div', {}, P.pwTitle), h('label', { for: 'pcpw' }, P.pw), inp, h('small', {}, P.pwHint), err,
+  } }, h('div', {}, P.pwTitle), h('label', { for: 'pcpw' }, P.pw), inp, h('small', {}, sess.obs ? P.pwLit : P.pwHint), err,
     h('div', { class: 'row' }, h('button', { class: 'w98btn', type: 'submit' }, P.ok), h('button', { class: 'w98btn', type: 'button', onclick: e => e.target.closest('.win').remove() }, P.cancel)));
   openWin(P.icons.secret, form, true); setTimeout(() => inp.focus(), 50);
 }
 
-/* forum */
-const hash = s => { let x = 0; for (const c of s) x = (x * 31 + c.codePointAt(0)) | 0; return Math.abs(x); };
-const AVA = ['#7b4b2a', '#3d5a80', '#6b8f71', '#8d3b72', '#5c5c8a', '#a0522d', '#2f6b6b', '#7a6a2e'];
-const BASE_DAY = { dodge: 22, mill: 9, pie: 20, coat: 23, radio: 21, market: 16, yell: 18, insomnia: 24 };
-function fDate(thread, i) {
-  const day = BASE_DAY[thread] || 20; const mins = (hash(thread) % 600) + i * (17 + hash(thread + i) % 90);
-  const d = new Date(2026, 9, day, 0, 0); d.setMinutes(d.getMinutes() + 60 + mins);
-  if (d.getMonth() !== 9 || d.getDate() > 24) d.setDate(24);
-  return lang === 'ru' ? `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
-    : d.toLocaleString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-function winForum(threadId) {
-  const F = L.forum;
-  const root = h('div', { class: 'forum' });
-  const addr = h('span', {}, 'http://riddle-online.net/forum/');
-  const wrap = h('div', {}, h('div', { class: 'browser-bar' }, h('b', {}, '◀ ▶'), addr), root);
-  const w = openWin(F.name + ' — Internet Explorer', wrap); if (!w) return;
-  const content = w.querySelector('.content');
-  const head = () => [h('div', { class: 'f-head' }, h('b', {}, F.name), h('small', {}, F.tagline)), h('div', { class: 'f-user' }, h('span', {}, `${F.logged}: `, h('b', {}, 'night_owl_RL'), ` (${F.posts}: 0)`), h('span', {}, F.online))];
-  function list() {
-    addr.textContent = 'http://riddle-online.net/forum/';
-    root.innerHTML = ''; root.append(...head());
-    const tb = h('table', { class: 'f-list' }, h('thead', {}, h('tr', {}, h('th', {}, F.cols[0]), h('th', { style: { textAlign: 'center' } }, F.cols[1]), h('th', { class: 'v', style: { textAlign: 'center' } }, F.cols[2]))));
-    const tbody = h('tbody');
-    [...F.threads].sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0)).forEach(t => tbody.append(h('tr', {},
-      h('td', {}, t.pin ? h('span', { class: 'f-pin' }, lang === 'ru' ? 'Важно:' : 'Pinned:') : null, h('button', { class: S.seen.threads.includes(t.id) ? 'read' : '', onclick: () => { click(); thread(t.id); } }, t.t), h('span', { class: 'brd' }, F.boards[t.b])),
-      h('td', { class: 'n' }, t.posts.length - 1), h('td', { class: 'n v' }, t.views.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')))));
-    tb.append(tbody); root.append(tb); content.scrollTop = 0;
-  }
-  function thread(id) {
-    const t = F.threads.find(x => x.id === id); if (!t) return;
-    addr.textContent = `http://riddle-online.net/forum/topic.php?t=${hash(id) % 9000 + 1000}`;
-    if (!S.seen.threads.includes(id)) { S.seen.threads.push(id); save(); }
-    if (F.threads.every(x => S.seen.threads.includes(x.id))) ach('forum');
-    root.innerHTML = ''; root.append(...head());
-    const back = h('button', { class: 'f-back', onclick: () => { click(); list(); } }, F.back);
-    const posts = h('div', { class: 'f-thread' }, h('h4', {}, t.t));
-    t.posts.forEach(([nick, text], i) => {
-      const u = F.users[nick] || { r: 'local' };
-      const n = nick === 'night_owl_RL' ? 0 : (u.r === 'new' ? 3 + hash(nick) % 20 : 40 + hash(nick) % 1900);
-      const isDel = text === '{deleted}';
-      const caps = !isDel && /[A-ZА-ЯЁ]/.test(text) && text === text.toUpperCase() && text.replace(/[^A-Za-zА-Яа-яЁё]/g, '').length > 6;
-      const who = h('div', { class: 'who' }, h('div', { class: 'ava', style: { background: AVA[hash(nick) % AVA.length] } }, nick.replace(/[^A-Za-zА-Яа-яЁё]/g, '').charAt(0).toUpperCase() || '?'), h('div', {}, h('b', {}, nick), h('div', {}, F.ranks[u.r] || ''), h('div', {}, `${F.posts}: ${n}`)));
-      const msg = h('div', { class: 'msg' }, h('div', { class: 'dt' }, `#${i + 1} · ${fDate(id, i)}`));
-      if (isDel) msg.append(h('p', { class: 'del' }, F.deleted)); else text.split('\n\n').forEach(par => msg.append(h('p', {}, par)));
-      if (u.sig && !isDel) msg.append(h('div', { class: 'sig' }, u.sig));
-      posts.append(h('div', { class: 'post' + (caps ? ' caps' : '') }, who, msg));
-    });
-    root.append(back, posts, h('button', { class: 'f-back', onclick: () => { click(); list(); } }, F.back)); content.scrollTop = 0;
-  }
-  threadId ? thread(threadId) : list();
+/* RiddleTalk • read-only town archive, with Rose's local account */
+function winForum(entry){
+ const f=L.forum,users=f.people,t=tr;
+ const z=S.riddleTalk??={saved:['sap','dalton','tooth','band'],mail:[],votes:{},ignore:['cop','fake'],muted:['P','T'],history:[]};
+ const ru=lang==='ru';
+ const when=d=>{const [ymd,tm]=d.split('.'),[y,m,day]=ymd.match(/../g);return (ru?[day,m,'20'+y].join('.'):[m,day,'20'+y].join('/'))+(tm?' '+tm.slice(0,2)+':'+tm.slice(2):'')};
+ const day=d=>d.startsWith('261024')?t('Сегодня','Today')+when(d).slice(10):d.startsWith('261023')?t('Вчера','Yesterday')+when(d).slice(10):when(d);
+ const el=(cls,...kids)=>h('div',{class:cls},...kids), b=(x,fn,cls='',attrs={})=>h('button',{type:'button',class:cls,onclick:fn,...attrs},x);
+ const start={view:'list'}, main=el('r4'), address=h('span');
+ const backward=[],forward=[];
+ let page=typeof entry==='string'?{view:'thread',id:entry}:entry||start, observer=null;
+ function push(next){
+   backward.push({...page,top:content.scrollTop});forward.length=0;page=next;render()
+ }
+ function hist(from,to){
+   if(!from.length)return;
+   to.push({...page,top:content.scrollTop});page=from.pop();render()
+ }
+ const back=b('◀',()=>hist(backward,forward),'',{title:t('Назад','Back')}),next=b('▶',()=>hist(forward,backward),'',{title:t('Вперёд','Forward')});
+ const tools=el('browser-bar r4tools',back,next,b('⌂',()=>push(start),'',{title:f.name}),address);
+ const w=openWin(f.name+' — Internet Explorer',el('r4page',tools,main));if(!w)return;
+ w.classList.add('r4win');const content=$('.content',w);cur.opts.win='forum';
+ const title=(...str)=>el('r4title',...str),plain=(...kids)=>el('r4plain',...kids);
+ const nav=(s,v,cls='')=>b(s,()=>push(v),cls);
+ const gotoThread=(id,focus)=>({view:'thread',id,focus,p:Math.floor((focus||0)/10)});
+ const threadLink=(id,tx,cls,focus)=>nav(tx||f.index[id].t,gotoThread(id,focus),cls);
+ const name=(u,as)=>nav(as||u.nick,{view:'user',id:u.id},'r4name'+(u.id==='B'||u.id==='A'?' mod':''));
+ const toggle=(a,k)=>{if(a.includes(k))a.splice(a.indexOf(k),1);else a.push(k);save()};
+ const board=(k)=>nav(f.boards[k],{view:'list',board:k});
+ const all=Object.values(users),online=all.filter(u=>u.online);
+ const desc=[t('Кот на салфетках','Cat on napkins'),t('Касса','Register'),t('Набор ключей','Tools'),t('Шубка','Coat'),t('Лодка','Boat'),t('Гараж','Garage'),t('Пирог','Pie'),t('Зефир','Marshmallows'),t('Мост','Bridge'),t('Лесовоз','Logging truck'),t('Яма','Pothole'),t('Додж','Dodge'),'Buddy','Buddy',t('Лесопилка','Mill'),t('Утка','Duck'),'Draft04'];
+ function pic(n){
+   const crop=n!==17;
+   const img=h('img',{src:'assets/img/'+(crop?'forum.png':'draft04.webp'),alt:desc[n-1],style:crop?{width:'410%',maxWidth:'none',position:'absolute',top:(-102.5*Math.floor((n-1)/4)-1.25)+'%',left:(-102.5*((n-1)%4)-1.25)+'%'}:{}});
+   return h('span',{class:'r4pic'},img)
+ }
+ const avatar=u=>h('span',{class:'r4ava',style:{background:['#5c6872','#946232','#865061','#366975','#705a91','#5e7548'][u.nick.charCodeAt(0)%6]}},+u.icon?pic(+u.icon):u.icon);
+ function attachment(n){
+   if(!n)return el('r4expired','▧ '+t('Вложение недоступно • ImageBucket','Missing attachment • ImageBucket'));
+   const file=n===17?'cover.png':'IMG_'+(1049+n*47)+'.JPG';
+   return b([pic(n),h('small',{},'⊕ '+file)],()=>{
+    const viewer=modal(el('r4zoom',pic(n),h('strong',{},file+' · '+desc[n-1])));
+    viewer.classList.add('r4photo');
+   },'r4file');
+ }
+ const forest=Array.from({length:43},(_,i)=>{const x=i*20-14,y=15+Math.round(17*Math.sin(i*.27)+11*Math.cos(i*.9));return '<path d="M'+x+' '+(y+17)+'l-9 24h4l-10 16h6l-12 21h42l-12-21h6l-10-16h4z"/>'}).join('');
+ const mast='<svg viewBox="0 0 820 94" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="672" cy="33" r="20" fill="#ffdfa1"/><path fill="#899682" d="M0 56L323 14 437 63 529 29 577 48 619 22 712 57 764 7 820 43V95H0Z"/><path fill="#586e62" d="M0 77L405 38 533 72 598 47 690 72 820 26V96H0Z"/><g fill="#344c43" transform="translate(0 11)">'+forest+'</g><g fill="#1e342f" transform="translate(-125 32) scale(1.25 .82)">'+forest+'</g></svg>';
+ const unread=()=>f.inbox.filter(x=>x.new&&!z.mail.includes(x.id)).length;
+ function header(){
+   const navs=[[t('Лента','Latest'),'list'],[t('Разделы','Boards'),'boards'],[t('Архив','Archive'),'archive'],[t('Участники','Members'),'people'],['★ '+t('Избранное','Saved'),'saved'],[t('Личка','Inbox')+(unread()?' ('+unread()+')':''),'mail']];
+   const search=h('input',{type:'search',maxlength:90,placeholder:t('Тема, слово или ник','Topic, keyword or user'),'aria-label':t('Поиск по форуму','Search forum'),value:page.q||''});
+   const form=h('form',{onsubmit:e=>{e.preventDefault();searchFor(search.value)}},search,h('button',{type:'submit'},t('Поиск','Search')));
+   main.append(el('r4mast',h('div',{html:mast,class:'r4forest'}),b([h('strong',{},f.name),h('small',{},t('ФОРУМ ОКРУГА  •  С 2006 ГОДА','COUNTY FORUM  •  EST. 2006'))],()=>push(start)),h('i',{},'RDL / WA')),
+    el('r4tabs',navs.map(([x,v])=>nav(x,{view:v},page.view===v||v==='mail'&&page.view==='dm'?'selected':''))),
+    el('r4login',el('',h('span',{class:'r4led'}),name(users.rl),nav(t('Кабинет','Account'),{view:'account'},'r4account')),form));
+ }
+ function footer(){
+   main.append(el('r4bottom',b('↑ '+t('Наверх','Top'),()=>{content.scrollTop=0}),h('b',{},t('Сейчас на форуме','Online')+' · '+online.length+' + '+t('1 гость','1 guest')),el('r4row',online.map(u=>name(u))),
+    el('r4row','🎂 '+t('Именинники','Birthdays'),name(users.O),name(users.ch)),h('small',{},f.threads.length+t(' тем  ·  ',' topics  ·  ')+f.all.length+t(' сообщений  ·  ',' posts  ·  ')+all.length+t(' участников',' members')+'   •   RiddleBoard v2.4   © 2006–2026')));
+ }
+ function pages(total,size=12){
+  const count=Math.ceil(total/size),n=page.p||0;if(count<=1)return;
+  main.append(el('r4pages',t('Страницы','Pages'),Array.from({length:count},(_,i)=>nav(i+1,{...page,p:i,focus:undefined,top:undefined},n===i?'current':''))))
+ }
+ const fresh=a=>!S.seen.threads.includes(a.id);
+ const order=(x,y)=>y.last.stamp.localeCompare(x.last.stamp);
+ const listBy=k=>f.threads.filter(x=>x.b===k).sort(order);
+ function table(arr,heading){
+   main.append(el('r4th',h('b',{},heading+' ('+arr.length+')'),h('span',{},f.cols[1]),h('span',{},f.cols[2]),h('span',{},t('Последний ответ','Latest post'))));
+   const offset=(page.p||0)*12;
+   for(const a of arr.slice(offset,offset+12)){
+     const u=fresh(a),tag=a.pin?'◆':a.lock?'▣':a.poll?'▥':u?'●':'○';
+     const icon=el('r4status',h('i',{class:u?'new':''},tag));
+     icon.title=[u?t('Новая','Unread'):t('Прочитана','Read'),a.lock?t('Закрыта','Closed'):''].filter(Boolean).join(' • ');
+     main.append(el('r4topic'+(u?' unseen':''),icon,
+      el('r4subject',threadLink(a.id,(a.poll?t('[Опрос] ','[Poll] '):a.pin?t('Важно • ','Pinned • '):'')+a.t,'r4link'),
+       el('r4meta',board(a.b),' · ',name(a.first.member,a.first.nick),a.old?' · 20'+a.first.stamp.slice(0,2):null)),
+      el('r4replies',String(a.posts.length-1)),el('r4views',a.views),
+      el('r4last',threadLink(a.id,day(a.last.stamp)+' ↗','r4jump',a.last.at),name(a.last.member,a.last.nick))));
+   }
+   if(!arr.length)main.append(plain(t('Пока пусто.','Nothing here yet.')));
+   pages(arr.length)
+ }
+ function list(){
+   const k=page.board,old=page.view==='archive',saved=page.view==='saved';
+   if(!k&&!saved&&!old){
+     main.append(el('r4notice',h('b',{},t('Из истории Роуз','Rose’s history')),threadLink('sap',t('Смола на вырубке','Sap at the clear-cut')),threadLink('dalton',t('Сонный паралич','Sleep paralysis'))));
+   }
+   const titleText=k?f.boards[k]:old?t('Архив форума','Board archive'):saved?t('Избранное Роуз','Rose’s bookmarks'):t('Последние обсуждения','Latest discussions');
+   const arr=saved?z.saved.filter(id=>f.index[id]).map(id=>f.index[id]):k?listBy(k):f.threads.filter(a=>!!a.old===old).sort(order);
+   if(k)arr.sort((a,b)=>Number(!!b.pin)-Number(!!a.pin));
+   if(old)main.append(plain(t('Сохранённые копии старых тем. Часть вложений утрачена.','Read-only copies of old threads. Some attachments were lost.')));
+   if(saved&&z.saved.includes('band')&&!z.bandChanged)main.append(plain('★ '+t('Первой в избранное попала тема ','First saved thread '),threadLink('band'), ' · '+when('120812')));
+   main.append(el('r4row controls',nav(t('Все разделы','All boards'),{view:'boards'}),b((page.unread?'✓ ':'')+t('Непрочитанные','Unread'),()=>push({...page,unread:!page.unread,p:0,top:0}),'',{'aria-pressed':String(!!page.unread)}),nav(t('Мои поиски','My searches'),{view:'search'})));
+   table(page.unread?arr.filter(fresh):arr,titleText)
+ }
+ function boards(){
+   main.append(title(t('Разделы форума','Forum index')));
+   const box=el('r4boards');
+   for(const k of Object.keys(f.boards)){
+     const a=listBy(k);box.append(el('',board(k),h('small',{},'× '+a.length),threadLink(a[0].id,'↳ '+a[0].t,'r4excerpt')))
+   }
+   main.append(box,plain(nav(t('Перейти в архив →','Browse the archive →'),{view:'archive'})))
+ }
+ function searchFor(q){
+   q=q.trim().slice(0,90);if(q){z.history=[q,...z.history.filter(x=>x!==q)].slice(0,8);save()}
+   push({view:'search',q})
+ }
+ function results(items){
+   const n=(page.p||0)*12;
+   for(const p of items.slice(n,n+12)){
+    const a=f.index[p.topic];
+    main.append(el('r4hit',threadLink(a.id,a.t+'  #'+(p.at+1),'r4link',p.at),el('r4meta',name(p.member,p.nick),' · '+when(p.stamp)),
+     threadLink(a.id,p.text==='{deleted}'?f.deleted:p.text.slice(0,145)+(p.text.length>145?'…':''),'r4excerpt',p.at)))
+   }
+   pages(items.length)
+ }
+ function search(){
+   const normalize=x=>x.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+   const q=normalize(page.q||'');
+   main.append(el('r4notice',h('b',{},t('Поиски Роуз','Rose’s searches')),[...new Set([...z.history,...t(['лесопилка','сонный паралич','timber_jack88','за мотелем','Draft04'],['mill','sleep paralysis','timber_jack88','motel','Draft04'])])].map(x=>b(x,()=>searchFor(x)))));
+   if(!q){main.append(plain(t('Введите слово или ник в строку поиска вверху. Можно искать по старым никам.','Enter a word or username above. Previous usernames work too.')));return}
+   // A short Russian suffix fallback catches, for example, лесопилка / лесопилке.
+   const terms=q.split(' ').map(k=>ru&&k.length>=5?k.replace(/(иями|ами|ями|ах|ях|ов|ей|ом|ем|ой|ая|ые|ый|ий|ого|ую|юю|ам|ям|а|у|е|ы|я|ю|и|ь)$/u,''):k);
+   const match=x=>{const key=normalize(x);return terms.every(k=>key.includes(k))};
+   const matches=all.filter(u=>match([u.nick,...u.old].join(' ')));
+   if(matches.length)main.append(el('r4row controls',matches.map(u=>name(u))));
+   const found=f.all.filter(p=>match([p.nick,p.member.nick,...p.member.old,p.text==='{deleted}'?'':p.text,p.at?'':f.index[p.topic].t].join(' ')));
+   main.append(title('«'+page.q+'» · '+found.length));
+   if(!found.length)main.append(plain(t('Совпадений нет. Попробуй часть слова.','No results. Try part of a word.')));
+   results(found)
+ }
+
+ function profile(u){
+   const count=u.posts.filter(p=>p.text!=='{deleted}').length;
+   main.append(title(u.nick),el('r4profile',avatar(u),el('',
+     h('b',{},u.rank+' · '+u.place),el('',t('Регистрация ','Joined ')+when(u.joined)),
+     el('',u.online?t('● На форуме','● Online'):t('Последний визит ','Last visit ')+when(u.last)),
+     el('',f.posts+': '+count),u.old.length?el('',t('История имён • ','Username history • ')+[...u.old,u.nick].join(' → ')):null,
+     u.sig?el('r4sig',u.sig):null)));
+   if(u.id==='he')main.append(plain(t('Пользователь отключил личные сообщения.','This user has disabled private messages.')));
+   if(u.id==='rl')main.append(plain(nav(t('Личный кабинет →','My account →'),{view:'account'})));
+   else main.append(el('r4row controls',...['ignore','muted'].map((k,i)=>b(z[k].includes(u.id)?(i?t('Включить уведомления','Unmute'):t('Убрать из игнора','Unignore')):(i?t('Отключить уведомления','Mute notifications'):t('Игнорировать','Ignore')),()=>{toggle(z[k],u.id);render()}))));
+   main.append(title(t('Сообщения пользователя','Post history')));results(u.posts)
+ }
+ function members(){
+   main.append(title(t('Участники','Members')+' · '+all.length));
+   const grid=el('r4members');
+   for(const u of [...all].sort((a,b)=>Number(b.online)-Number(a.online)||a.nick.localeCompare(b.nick,lang))){
+    grid.append(nav([avatar(u),el('',h('b',{},u.nick),h('small',{},(u.online?'● ':'')+u.rank))],{view:'user',id:u.id}))
+   }
+   main.append(grid)
+ }
+ function account(){
+   main.append(title('night_owl_RL'),el('r4row controls',nav(t('Профиль','Profile'),{view:'user',id:'rl'}),nav(t('Почта','Messages'),{view:'mail'}),nav(t('Избранное','Bookmarks'),{view:'saved'}),nav(t('История поиска','Search history'),{view:'search'})));
+   main.append(title(t('Не отправлено','Unsent')),plain(h('b',{},'→ DodgeDaddy666'),el('r4draft',t('На седьмой секунде после второго припева там кто-то смеётся. Ты это специально оставил или','Seven seconds after the second chorus there’s somebody laughing. Did you leave that in on purpose or'))),
+    plain(h('b',{},'→ '+users.S.nick),el('r4draft',t('Сэр, если вы ещё раз создадите учётную запись с рабочего компьютера, пожалуйста, снимите галочку «Запомнить меня».','Sir, next time you register an account on the office computer please uncheck “Remember me”.'))));
+   for(const k of ['ignore','muted']){
+    main.append(title(k==='ignore'?t('Чёрный список','Ignore list'):t('Уведомления отключены','Muted notifications')),
+    el('r4row controls',z[k].length?z[k].map(id=>name(users[id])):'—'))
+   }
+ }
+ function mailbox(){
+   main.append(title(t('Личные сообщения','Private messages')+' · '+unread()),plain(nav(t('Черновики и настройки','Drafts and settings'),{view:'account'})));
+   for(const chat of [...f.inbox].sort((a,b)=>b.rows.at(-1).stamp.localeCompare(a.rows.at(-1).stamp))){
+     const fresh=chat.new&&!z.mail.includes(chat.id);
+     main.append(nav([avatar(users[chat.id]),el('',h('b',{},users[chat.id].nick),el('',(fresh?'● ':'')+chat.subject)),h('small',{},(z.muted.includes(chat.id)?t('Без звука · ','Muted · '):'')+day(chat.rows.at(-1).stamp))],{view:'dm',id:chat.id},'r4letter'+(fresh?' unread':'')))
+   }
+ }
+ function privateThread(){
+   const chat=f.inbox.find(x=>x.id===page.id);
+   main.append(title(nav(t('Личные','Inbox'),{view:'mail'}),' / '+chat.subject));
+   for(const p of chat.rows)main.append(el('r4pm'+(p.member.id==='rl'?' mine':''),el('r4meta',name(p.member),' · '+day(p.stamp)),p.text,p.link?el('',threadLink(p.link)):null));
+   main.append(plain(nav('← '+t('Все переписки','All conversations'),{view:'mail'})))
+ }
+ function poll(a){
+   const has=z.votes[a.id]!=null;
+   const box=el('r4poll'),total=a.poll.reduce((sum,o)=>sum+o[1],0)+Number(has);
+   box.append(h('b',{},t('Голосование','Poll')+' • '+total));
+   a.poll.forEach(([s,n],i)=>{
+    const mine=z.votes[a.id]===i,frac=(n+Number(mine))*100/total;
+    const line=b([h('i',{style:{width:frac+'%'}}),h('span',{},(mine?'✓ ':has?'':'○ ')+s),h('b',{},n+Number(mine)+' · '+Math.round(frac)+'%')],()=>{
+      if(z.votes[a.id]!=null)return;
+      z.votes[a.id]=i;save();render()
+    },'r4vote',{disabled:has});box.append(line)
+   });
+   if(has)box.append(h('small',{},t('Ваш голос учтён.','Your vote was counted.')));
+   return box
+ }
+ function quote(a,no,depth=0){
+   const q=a.posts[no-1];
+   return h('blockquote',{},q.quote&&depth<1?quote(a,q.quote,depth+1):null,
+    threadLink(a.id,q.nick+' • #'+no,'',q.at),el('',q.text==='{deleted}'?f.deleted:q.text.slice(0,242)))
+ }
+ function post(a,p){
+    const u=p.member,del=p.text==='{deleted}',i=p.at;
+    const who=el('who',nav(avatar(u),{view:'user',id:u.id},'',{'aria-label':p.nick}),el('',name(u,p.nick),el('r4rank',u.online?h('span',{class:'r4led'}):null,u.rank),el('r4rank',f.posts+' '+u.posts.filter(x=>x.text!=='{deleted}').length)));
+    const msg=el('msg',el('dt','#'+(i+1)+'   ·   '+when(p.stamp)));
+    const block=el('post'+(page.focus===i?' target':''),who,msg);
+    function body(){
+     if(p.quote)msg.append(quote(a,p.quote));
+     if(del){msg.append(h('p',{class:'del'},f.deleted));return}
+     const pars=p.text.split('\n\n').map(txt=>h('p',{},a.id==='sap'||a.id==='dalton'?txt:txt.split(/(:\)|:\(|;\)|:D)/g).map((part,k)=>k%2?h('span',{class:'r4smile',title:part},part===':('?'☹':'☺'):part)));msg.append(...pars);
+     if(p.img!=null)msg.append(attachment(p.img));
+     if(p.link)msg.append(threadLink(p.link,'↳ '+f.index[p.link].t,'r4related'));
+     if(p.music)msg.append(b('▶  Draft04 • County Player',winMusic,'r4related'));
+     if(p.edited)msg.append(el('r4edit',t('Правка автора','Author edit')+' × '+p.edited+' · '+p.nick));
+     if(u.sig&&p.stamp>='200101'&&p.nick===u.nick)msg.append(el('sig',u.sig));
+     if(a.id==='sap'){
+       const status=pars.at(-1);
+       if(sess.obs&&S.sawJack){
+         const prev=status.textContent; status.textContent=t('[timber_jack88 сейчас на форуме]','[timber_jack88 is online]');status.style.color='#08723d';setTimeout(()=>{status.textContent=prev;status.style.color=''},3400)
+       }
+       S.sawJack=true;save()
+     }
+     if(a.id==='dalton'&&typeof IntersectionObserver!=='undefined'&&!S.ach.readsleep){
+       const ob=new IntersectionObserver(events=>{if(!w.isConnected){ob.disconnect();return}if(events.some(x=>x.isIntersecting)){ach('readsleep');ob.disconnect()}},{root:content});observer=ob;ob.observe(pars.at(-1))
+     }
+    }
+    if(z.ignore.includes(u.id)){
+       const show=b(t('Автор в игноре. Показать сообщение','Ignored user. Show post'),()=>{show.remove();body()},'r4related');msg.append(show)
+    }else body();
+    return block
+ }
+ function thread(a){
+    if(!S.seen.threads.includes(a.id)){S.seen.threads.push(a.id);save()}
+    const seen=f.threads.filter(x=>!fresh(x));
+    if(seen.length>=12&&seen.some(x=>x.old))ach('forum');
+    const saved=z.saved.includes(a.id);
+    main.append(el('r4row controls',nav('« '+t('Лента','Latest'),start),board(a.b),b(saved?t('★ В избранном','★ Saved'):t('☆ В избранное','☆ Save'),()=>{if(a.id==='band')z.bandChanged=true;toggle(z.saved,a.id);render()},'r4star',{'aria-pressed':String(saved)})),
+     title(a.t),el('r4meta r4plain',a.id==='sap'?t('Сохранённая копия · Тема закрыта модератором · 0 ответов','Cached copy · Locked by moderator · 0 replies'):
+      (a.old?t('Архив • ','Archive • '):'')+(a.lock?t('Закрыта • ','Locked • '):'')+f.cols[1]+' '+(a.posts.length-1)+'  /  '+f.cols[2]+' '+a.views));
+    if(a.poll)main.append(poll(a));
+    const offset=(page.p||0)*10;
+    pages(a.posts.length,10);
+    const rows=a.posts.slice(offset,offset+10).map(p=>post(a,p));main.append(...rows);
+    if(a.id==='sap')main.append(plain(b(t('Проверить сводки за ноябрь 2014 →','Check the November 2014 logs →'),archive,'r4link')));
+    pages(a.posts.length,10);
+    main.append(plain(b('← '+t('Вернуться','Back'),()=>backward.length?hist(backward,forward):push(start))));
+    if(page.focus!=null&&page.top==null){
+      const target=rows[page.focus-offset];
+      requestAnimationFrame(()=>{if(target?.isConnected)target.scrollIntoView({block:'start'})})
+    }
+ }
+ function render(){
+    observer?.disconnect();observer=null;
+    const v=page.view;
+    cur.opts.boardPage=page;cur.opts.thread=v==='thread'?page.id:null;
+    if(v==='dm'&&!z.mail.includes(page.id)){z.mail.push(page.id);save()}
+    main.replaceChildren();back.disabled=!backward.length;next.disabled=!forward.length;
+    address.textContent='http://riddle-online.net/forum/'+(v==='thread'?'viewtopic.php?t='+(f.threads.indexOf(f.index[page.id])+100):v+'.php')+(page.p?'&page='+(page.p+1):'');
+    header();
+    if(v==='thread'&&f.index[page.id])thread(f.index[page.id]);
+    else if(v==='user')profile(users[page.id]);
+    else if(v==='boards')boards();
+    else if(v==='people')members();
+    else if(v==='search')search();
+    else if(v==='account')account();
+    else if(v==='mail')mailbox();
+    else if(v==='dm')privateThread();
+    else list();
+    footer();content.scrollTop=page.top||0
+ }
+ render()
 }
 
-/* music players */
-function winMusic() {
-  const P = L.pc.music; let tab = lang === 'ru' ? 'ya' : 'sp';
-  const frameBox = h('div', { class: 'mframe' }), tabs = h('div', { class: 'mtabs' });
-  const show = t => {
-    tab = t; $$('button', tabs).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
-    frameBox.innerHTML = ''; frameBox.classList.toggle('ya', t === 'ya');
-    frameBox.append(h('iframe', { src: t === 'ya' ? D.links.yandexEmbed : D.links.spotifyEmbed, title: t === 'ya' ? P.ya : P.sp, allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture', loading: 'lazy' }));
-  };
-  ['ya', 'sp'].forEach(t => tabs.append(h('button', { class: 'w98btn', 'data-t': t, onclick: () => { click(); show(t); } }, t === 'ya' ? P.ya : P.sp)));
-  const links = h('div', { class: 'mlinks' }, h('a', { href: D.links.playlist, target: '_blank', rel: 'noopener' }, P.ya + ' · ' + P.open), h('a', { href: D.links.spotify, target: '_blank', rel: 'noopener' }, P.sp + ' · ' + P.open));
-  const banner = h('div', { class: 'mbanner' }, h('img', { src: 'assets/img/loc_forest.webp', alt: '' }), h('div', {}, h('b', {}, 'RIDDLESIDE'), h('span', {}, P.banner)));
-  const w = openWin(P.title, h('div', { class: 'music' }, banner, h('p', { class: 's' }, P.sub), tabs, frameBox, h('p', { class: 'fb' }, P.fallback), links)); if (!w) return;
-  show(tab);
-  sess.extMusic = true; radioApply();
-  clearTimeout(sess.musicT); sess.musicT = setTimeout(() => { if (w.isConnected) ach('music'); }, 30000);
-  const mo = new MutationObserver(() => { if (!w.isConnected) { sess.extMusic = false; radioApply(); mo.disconnect(); } });
-  mo.observe(w.parentNode, { childList: true });
+
+const tr=(a,b)=>lang==='ru'?a:b;
+function calendar(){
+ const d=new Date(D.releaseYear,D.releaseMonth-1,1);
+ const days=new Date(D.releaseYear,D.releaseMonth,0).getDate();
+ const grid=h('div',{class:'cal-grid'},...[...tr('ВПВСЧПС','SMTWTFS')].map(c=>h('b',{},c)));
+ for(let i=0;i<d.getDay();i++)grid.append(h('i'));
+ for(let i=1;i<=days;i++)grid.append(h('span',{class:i===D.releaseDay?'ringday':''},i));
+ return box(h('div',{class:'deco dec-cal'},h('strong',{},d.toLocaleString(lang,{month:'long'}),h('span',{},D.releaseYear)),grid),[60.75,25.55,14.75,13.93]);
 }
-/* minesweeper */
-function winMines() {
-  const M = L.pc.mines, NR = 9, NC = 9, NM = 10;
-  let grid = [], started = false, over = false, flags = 0, secs = 0, flagMode = false;
-  const cnt = h('div', { class: 'ms-lcd' }), tm = h('div', { class: 'ms-lcd' });
-  const face = h('button', { class: 'ms-face', 'aria-label': 'reset', onclick: () => { click(); reset(); } });
-  const flagBtn = h('button', { class: 'w98btn', 'aria-pressed': 'false', onclick: () => { flagMode = !flagMode; flagBtn.setAttribute('aria-pressed', String(flagMode)); } }, '⚑ ' + M.flag);
-  const board = h('div', { class: 'ms-board' }), msg = h('div', { class: 'ms-msg' });
-  const at = (r, c) => (r >= 0 && r < NR && c >= 0 && c < NC ? grid[r * NC + c] : null);
-  const nb = x => { const o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) { const y = at(x.r + dr, x.c + dc); if (y) o.push(y); } return o; };
-  const upd = () => { cnt.textContent = String(Math.max(0, NM - flags)).padStart(3, '0'); };
-  function reset() {
-    clearInterval(sess.msTimer); grid = []; started = false; over = false; flags = 0; secs = 0; tm.textContent = '000'; face.textContent = '🙂'; msg.textContent = M.hint; board.innerHTML = '';
-    for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
-      const x = { r, c, m: false, n: 0, open: false, flag: false };
-      x.el = h('button', { class: 'ms-c', 'aria-label': `${r + 1}:${c + 1}` });
-      x.el.addEventListener('click', () => hit(x));
-      x.el.addEventListener('contextmenu', e => { e.preventDefault(); toggle(x); });
-      let lt = null; x.el.addEventListener('touchstart', () => { lt = setTimeout(() => { toggle(x); x.lp = true; }, 450); }, { passive: true });
-      x.el.addEventListener('touchend', () => clearTimeout(lt)); x.el.addEventListener('touchmove', () => clearTimeout(lt), { passive: true });
-      grid.push(x); board.append(x.el);
-    }
-    upd();
+function openDate(){
+ snd('paper',.35);
+ const m=modal(h('section',{class:'date-sheet'},h('small',{},tr('КАЛЕНДАРЬ ВЫХОДА СЕРИЙ','RELEASE CALENDAR')),
+ h('h3',{},new Date(D.releaseYear,D.releaseMonth-1,D.releaseDay).toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric'})),
+ ...[2,3].map(i=>h('button',{onclick:()=>{m.remove();openOv('case',{ep:i})}},L.case.tabs[i]+' · '+L.case.eps[i].t+' →'))));
+}
+function receipt(){
+ snd('paper',.35);
+ modal(h('section',{class:'till'},h('h3',{},'RIDDLESIDE MARKET'),h('small',{},tr('СУББОТА    •    КАССА 02','SATURDAY    •    REGISTER 02')),
+ ...[[tr('Хлеб','Bread'),'2.49'],[tr('Молоко','Milk'),'3.89'],[tr('Хлопья','Cereal'),'4.99'],[tr('Спички','Matches'),'0.69'],[tr('ИТОГО','TOTAL'),'$12.06']].map(([a,b])=>h('p',{},a,h('b',{},b))),h('div',{class:'barcode'}),h('em',{},tr('Мама, я всё купила. Да, даже молоко.','Mom, I got everything. Yes, even the milk.'))));
+}
+function archive(){
+ const found=S.seen.threads.includes('sap');
+ const f=h('div',{class:'county-files'},h('b',{},tr('Архив округа / Пожары / 2014','County archive / Fires / 2014')),h('hr'));
+ if(found) f.append(h('button',{class:'w98btn',onclick:()=>{
+ ach('fire');
+ const pre=h('pre',{class:'notepad'},tr('ВЫПИСКА ИЗ СВОДКИ   •   НОЯБРЬ 2014\n\nТрейлерный парк. Неделя перед Днём благодарения.\n\nВозгорание в жилом трейлере. Предполагаемая причина — неисправность обогревателя.\n\nПОМЕТКА Р. ЛИНЧ\nПроверить дату поста. И где именно за мотелем у них была эта вырубка?','INCIDENT LOG   •   NOVEMBER 2014\n\nTrailer park. Week before Thanksgiving.\n\nResidential trailer fire. Suspected cause — faulty heater.\n\nR. LYNCH\nCheck the date of the post. Where exactly was that clear-cut behind the motel?'));
+ openWin('fire_2014.txt',h('div',{},pre,h('button',{class:'w98btn',onclick:()=>openOv('map',{place:'cut'})},tr('Показать на карте','Show on map'))));
+ }},'fire_2014.txt'));
+ else f.append(h('p',{},tr('Для поиска нужна дата. Кажется, кто-то на форуме писал про старую вырубку.','Date required. Someone on the forum mentioned the old clear-cut.')),h('button',{class:'w98btn',onclick:()=>winForum()},L.pc.icons.forum));
+ openWin(L.pc.icons.archive,f);cur.opts.win='archive';
+}
+function startExtras(){
+ if(S.decIntro)return;
+ S.decIntro=true;save();
+ note(tr('28 декабря · В календаре новые серии. Пирс оставил диск на столе.','December 28 · New episodes on the calendar. Pierce left a disc on the desk.'),5200);
+}
+
+/* Draft04. The audio element outlives the CountyOS window. */
+const tracks=[
+ ['Good as New',267,'Тайлер сказал, что это тянет на платину, но у меня есть обоснованные сомнения.','Tyler said this one could go platinum. I have reasonable doubts.'],
+ ["Don't Pick Up",217,'Щётку он, значит, запомнил. А какой я пью кофе, приходится напоминать каждое утро.','So he remembers the toothbrush. I have to remind him how I take my coffee every morning.'],
+ ['Red Light Kisses',178,'За поворотом у закусочной светофор по ночам работает по кнопке. Просто к слову.','The light past the diner only turns red at night if you push the button. Just saying.'],
+ ['Big Mouth',205,'Поставила в машине. На втором куплете вспомнила, что везу маму.','Put this on in the car. Remembered halfway through verse two that Mom was riding with me.'],
+ ['Bleed Through',251,'Моя любимая. Если Пирс спросит, сколько раз я её слушала, скажите, что кнопка повтора заела.','My favorite. If Pierce asks how many times I played this, tell him the repeat button got stuck.']
+];
+const tapePath='assets/draft04/';
+const tapeFile=i=>'Draft04 - '+tracks[i][0]+'.mp3';
+const deck=new Audio();
+deck.preload='none';
+deck.volume=S.deckVol??.7;
+let track=0,deckActive=false,loaded=-1,previousTime=0,sessionPlay=0,repeatOne=false;
+const fmtTime=t=>Math.floor(t/60)+':'+pad2(Math.floor(t%60));
+const playerIcon={
+ prev:'M5 5h2v14H5z M19 5v14L8 12z',next:'M17 5h2v14h-2z M5 5v14l11-7z',
+ play:'M6 3v18l15-9z',pause:'M5 4h5v16H5z M14 4h5v16h-5z',
+ down:'M11 3h2v10l4-4 1.5 1.5L12 17l-6.5-6.5L7 9l4 4z M4 17h2v3h12v-3h2v5H4z',
+ repeat:'M6 5h10V2l5 4-5 4V7H6a2 2 0 0 0-2 2v3H2V9a4 4 0 0 1 4-4M18 19H8v3l-5-4 5-4v3h10a2 2 0 0 0 2-2v-3h2v3a4 4 0 0 1-4 4'
+};
+const glyph=k=>'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="'+playerIcon[k]+'"/></svg>';
+const mini=h('div',{class:'mini-draft',hidden:true});
+document.body.append(mini);
+function pauseDeck(){deckActive=false;deck.pause();refreshDeck()}
+function cueDeck(i){
+ if(loaded===i)return;
+ loaded=i;previousTime=0;deck.src=tapePath+tapeFile(i);
+}
+function playDeck(i){
+ if(PH.state!=='idle'||PH.ringing){note(tr('Сначала положи трубку.','Hang up first.'));return}
+ track=(i+tracks.length)%tracks.length;
+ cueDeck(track);
+ if(S.muted){S.muted=false;save();buildChrome()}
+ R.on=false;deckActive=true;radioApply();
+ deck.play().catch(e=>{if(e.name!=='AbortError'){pauseDeck();note(tr('Не удалось открыть MP3.','Could not open MP3.'))}});
+ refreshDeck();
+}
+function toggleDeck(){if(deckActive)pauseDeck();else playDeck(track)}
+function syncTime(){
+ const root=$('.draft');if(!root)return;
+ const time=deck.currentTime||0;
+ const slider=$('.progress-d',root);
+ slider.max=deck.duration||tracks[track][1];slider.value=time;
+ $('.time-d',root).textContent=fmtTime(time)+' / '+fmtTime(+slider.max);
+}
+function refreshDeck(){
+ const play=deckActive?'pause':'play', label=deckActive?tr('Пауза','Pause'):tr('Играть','Play');
+ const root=$('.draft');
+ mini.hidden=!!root||loaded===-1||cur?.id==='phone';
+ const bar=$('.os .taskbar');
+ if(bar)bar.insertBefore(mini,$('.clock',bar));else document.body.append(mini);
+ if(!mini.hidden){
+ mini.replaceChildren(h('button',{html:glyph(play),'aria-label':label,onclick:toggleDeck}),h('button',{onclick:()=>openOv('pc',{win:'music'})},tracks[track][0]),h('button',{'aria-label':tr('Дальше','Next'),html:glyph('next'),onclick:()=>playDeck(track+1)}),h('button',{'aria-label':L.ui.close,onclick:()=>{loaded=-1;pauseDeck();deck.removeAttribute('src');deck.load()}},'×'));
+ }
+ if(!root)return;
+ root.classList.toggle('running',deckActive);
+ $('.song-name',root).textContent=tracks[track][0];
+ $('.memo',root).textContent=tracks[track][lang==='ru'?2:3];
+ $('.song-number',root).textContent='0'+(track+1)+' / 05';
+ const btn=$('.toggle-d',root);btn.innerHTML=glyph(play);btn.setAttribute('aria-label',label);
+ $$('.song',root).forEach((el,i)=>el.setAttribute('aria-current',String(i===track)));
+ syncTime();
+}
+deck.addEventListener('ended',()=>{
+ if(!deckActive)return;
+ if(repeatOne){deck.currentTime=0;playDeck(track)}
+ else if(track===tracks.length-1){pauseDeck();track=0;loaded=-1;deck.removeAttribute('src');deck.load();refreshDeck()}
+ else playDeck(track+1);
+});
+deck.addEventListener('timeupdate',()=>{
+ syncTime();
+ const t=deck.currentTime,dt=t-previousTime;previousTime=t;
+ if(!deckActive||!(dt>0&&dt<1.6)||deck.seeking||S.muted||!deck.volume||loaded<0)return;
+ sessionPlay+=dt;
+ if(sessionPlay>=30){S.listen=(S.listen||0)+sessionPlay;sessionPlay=0;save();ach('music')}
+ // Only count segments actually heard, even when seeking or replaying.
+ const heard=S.heard??={};const bits=heard[track]??={};
+ const sec=Math.floor(t);
+ if(!bits[sec]){bits[sec]=1;if(sec%5===0)save();
+ if(tracks.every((song,i)=>Object.keys(heard[i]||{}).length>=song[1]*.95))ach('fifth')}
+});
+deck.addEventListener('loadedmetadata',syncTime);
+window.addEventListener('pagehide',save);
+/* The ZIP is stored without compression. Keep its file headers here and reuse
+   the five MP3 bodies on demand. Do not fetch any tracks on page load. */
+const albumParts = ["UEsDBBQAAAAAACUSnF0CwRL0GhVKABoVSgAXAAAARHJhZnQwNCAtIEJpZyBNb3V0aC5tcDM=", {"track": 3, "bytes": 4855066}, "UEsDBBQAAAAAACYSnF3LLesBBNRTAATUUwAbAAAARHJhZnQwNCAtIEJsZWVkIFRocm91Z2gubXAz", {"track": 4, "bytes": 5493764}, "UEsDBBQAAAAAACYSnF0tEyYwHEZJABxGSQAbAAAARHJhZnQwNCAtIERvbid0IFBpY2sgVXAubXAz", {"track": 1, "bytes": 4802076}, "UEsDBBQAAAAAACYSnF1lMAM69C1gAPQtYAAZAAAARHJhZnQwNCAtIEdvb2QgYXMgTmV3Lm1wMw==", {"track": 0, "bytes": 6303220}, "UEsDBBQAAAAAACYSnF2cMVwujq09AI6tPQAeAAAARHJhZnQwNCAtIFJlZCBMaWdodCBLaXNzZXMubXAz", {"track": 2, "bytes": 4042126}, "UEsBAhQDFAAAAAAAJRKcXQLBEvQaFUoAGhVKABcAAAAAAAAAAAAAAKSBAAAAAERyYWZ0MDQgLSBCaWcgTW91dGgubXAzUEsBAhQDFAAAAAAAJhKcXcst6wEE1FMABNRTABsAAAAAAAAAAAAAAKSBTxVKAERyYWZ0MDQgLSBCbGVlZCBUaHJvdWdoLm1wM1BLAQIUAxQAAAAAACYSnF0tEyYwHEZJABxGSQAbAAAAAAAAAAAAAACkgYzpnQBEcmFmdDA0IC0gRG9uJ3QgUGljayBVcC5tcDNQSwECFAMUAAAAAAAmEpxdZTADOvQtYAD0LWAAGQAAAAAAAAAAAAAApIHhL+cARHJhZnQwNCAtIEdvb2QgYXMgTmV3Lm1wM1BLAQIUAxQAAAAAACYSnF2cMVwujq09AI6tPQAeAAAAAAAAAAAAAACkgQxeRwFEcmFmdDA0IC0gUmVkIExpZ2h0IEtpc3Nlcy5tcDNQSwUGAAAAAAUABQBqAQAA1guFAQAA"];
+let albumURL, albumRequest;
+async function buildAlbum(){
+ const data = await Promise.all(albumParts.map(async part=>{
+    if(typeof part==='string')return Uint8Array.from(atob(part),ch=>ch.charCodeAt(0));
+    const r=await fetch(tapePath+tapeFile(part.track));
+    if(!r.ok)throw Error('Missing track');
+    const blob=await r.blob();
+    if(blob.size!==part.bytes)throw Error('Track changed');
+    return blob;
+ }));
+ return new Blob(data,{type:'application/zip'});
+}
+async function downloadAlbum(e){
+ const link=e.currentTarget;
+ if(albumURL){link.href=albumURL;return}
+ e.preventDefault();
+ if(link.getAttribute('aria-busy')==='true')return;
+ link.setAttribute('aria-busy','true');
+ const status=$('small',link), normal=status.textContent;
+ status.textContent=tr('Собираю ZIP…','Preparing ZIP…');
+ try{
+   if(!albumRequest)albumRequest=buildAlbum();
+   const zip=await albumRequest;
+   if(!albumURL)albumURL=URL.createObjectURL(zip);
+   link.href=albumURL;
+   if(link.isConnected)link.click();
+ }catch(err){
+   albumRequest=null;
+   note(tr('Не удалось собрать архив. Попробуй ещё раз или скачай треки по одному.','Could not prepare ZIP. Try again or download individual tracks.'));
+ }finally{
+   status.textContent=normal;link.removeAttribute('aria-busy');
+ }
+}
+
+function winMusic(){
+ const f=(k,label,onclick,cls='')=>h('button',{class:cls,title:label,'aria-label':label,html:glyph(k),onclick});
+ const fav=tr('Любимая песня Роуз','Rose’s favorite');
+ const lines=tracks.map(([title,len],i)=>h('div',{class:'song'},
+ h('button',{onclick:()=>track===i?toggleDeck():playDeck(i)},h('small',{},'0'+(i+1)),h('strong',{},title),i===4?h('i',{title:fav,'aria-label':fav},'♥ '+tr('Р. Л.','R. L.')):null,h('time',{},fmtTime(len))),
+ h('a',{class:'mp3',download:tapeFile(i),href:tapePath+tapeFile(i),title:tr('Скачать MP3','Download MP3'),'aria-label':tr('Скачать ','Download ')+title,html:glyph('down')})));
+ const art='assets/img/draft04.webp';
+ const root=h('section',{class:'draft'},
+ h('div',{class:'draft-head'},h('b',{},'DRAFT04'),h('span',{},'STEREO   //   18:39'),h('strong',{},'D–04')),
+ h('div',{class:'deck-cols'},
+ h('div',{class:'left-d'},h('button',{class:'art-d','aria-label':tr('Рассмотреть обложку','View cover'),onclick:()=>modal(h('img',{src:art,alt:'Draft04'}))},h('img',{src:art,alt:'Draft04'})),h('div',{class:'memo'})),
+ h('div',{class:'right-d'},
+ h('div',{class:'display-d'},h('span',{class:'song-number'}),h('span',{class:'time-d'}),h('h3',{class:'song-name'}),
+ h('div',{class:'bars-d'},...Array.from({length:42},(_,i)=>h('i',{style:{animationDelay:-i*.147+'s',height:(22+Math.abs(Math.sin(i*17)*68))+'%'}}))),
+ h('input',{class:'progress-d',type:'range',min:0,step:.1,'aria-label':tr('Перемотка','Seek'),oninput:e=>{cueDeck(track);deck.currentTime=Number(e.target.value);syncTime()}})),
+ h('div',{class:'keys-d'},f('prev',tr('Назад','Previous'),()=>playDeck(track-1)),f('play',tr('Играть','Play'),toggleDeck,'toggle-d'),f('next',tr('Дальше','Next'),()=>playDeck(track+1)),
+ f('repeat',tr('Повтор трека','Repeat track'),e=>{repeatOne=!repeatOne;e.currentTarget.setAttribute('aria-pressed',String(repeatOne))},'repeat-d'),
+ h('label',{},'VOL',h('input',{type:'range',min:0,max:100,value:Math.round(deck.volume*100),oninput:e=>{S.deckVol=deck.volume=e.target.value/100;save()}}))),
+ h('div',{class:'songs'},...lines),
+ h('a',{class:'zip-d',href:albumURL||'#draft04',download:'Draft04.zip',onclick:downloadAlbum},tr('Скачать все 5 треков','Download all 5 tracks'),h('small',{},tr('ZIP • 25,5 МБ','ZIP • 25.5 MB'))))),
+ h('div',{class:'services-d'},h('span',{},tr('Плейлисты истории','Story playlists')),h('a',{href:D.links.playlist,target:'_blank',rel:'noopener'},tr('Яндекс Музыка ↗','Yandex Music ↗')),h('a',{href:D.links.spotify,target:'_blank',rel:'noopener'},'Spotify ↗')));
+ const w=openWin('Draft04   •   County Player',root);
+ cur.opts.win='music';w.classList.add('music-window');
+ $('.repeat-d',w).setAttribute('aria-pressed',String(repeatOne));
+ $('.bar',w).insertBefore(h('button',{class:'min-d',title:tr('Свернуть','Minimize'),onclick:()=>{w.remove();cur.opts.win=null;refreshDeck()}},'−'),$('.wx',w));
+ refreshDeck();
+}
+
+/* Overtime • CountyOS 98. Shapes use a 24-unit pixel grid. */
+const pieces=[
+ '<g transform="rotate(-12 12 12)"><path fill="#fff2ca" d="M7 9V2h3v7m3-1V4h3v5"/><path fill="#ffb365" stroke="none" d="M8 3h1v3H8m6-1h1v2h-1"/><path fill="#ece6cd" d="M4 8h15v14H4z"/><path fill="#329a58" d="M4 12l8 3 7-3v10H4z"/><path stroke="none" fill="#91ea72" d="M5 14l6 2v2l-6-2z"/><path stroke="none" fill="#16543e" d="M16 9h2v12h-2z"/><path fill="#ffd276" d="M10 17h4v3h-4z"/></g>',
+ '<path fill="#d38324" d="M12 1l4 5h6l-3 6 3 6h-6l-4 5-4-5H2l3-6-3-6h6z"/><path stroke="none" fill="#ffe763" d="M12 3l3 4h5l-3 5 3 4h-5l-3 5-3-5H4l3-4-3-5h5z"/><circle cx="12" cy="12" r="5" fill="#ce731a"/><circle cx="12" cy="11.5" r="3.5" fill="#fff2a1" stroke="none"/><path d="M9 10h4" stroke="#fff"/>',
+ '<path d="M8 6L6 4l2-3m5 5-2-2 2-3" stroke="#fff1d2" fill="none"/><path d="M16 10h6v6l-5 3h-3z" fill="#55bdcb"/><path d="M17 12h3v3h-3z" fill="#263544"/><path d="M2 8h15v10l-3 3H5l-3-3z" fill="#2795ae"/><path fill="#6ef5f3" stroke="none" d="M3 9h11v9H4v-1H3z"/><ellipse cx="9.5" cy="8" rx="7.5" ry="2.1" fill="#573421" stroke="#bbffff"/><path stroke="#fff" d="M5 12v4"/>',
+ '<path stroke="#ffb394" d="M2 9l2 1m16 0 2-1M5 3l2 2m10 0 2-2m-7 0V0"/><path fill="#bb1b35" d="M4 17L6 7l3-2h6l3 2 2 10z"/><path stroke="none" fill="#ff4949" d="M6 14l1-6 2-2h5v9H6z"/><path d="M8 12l1-4h3" stroke="#fff3ba" stroke-width="2"/><path fill="#7c859f" d="M2 17h20v4H2z"/><path stroke="#dddcdc" d="M4 18h10"/>',
+ '<circle cx="12" cy="13" r="10" fill="#da8341"/><path fill="#fb72ac" d="M2 12Q2 3 12 2q10 1 10 11l-2 3-3-1-2 4-4-1-3 2-2-4-3-1z"/><circle cx="12" cy="11" r="3" fill="#43212d"/><path stroke="#fff7bf" d="M6 8l2-2m8 1 2 2m-8 7 2 1"/><path stroke="#65ffe2" d="M5 12l2 1m9 0 2-1M10 5h3"/>',
+ '<g transform="rotate(10 12 12)"><path fill="#9b74e6" d="M1 4h22v16H1z"/><path fill="#ede2ff" d="M3 6h18v8H3z"/><path d="M5 20l2-4h10l2 4" fill="#614399"/><path stroke="#ad58af" d="M4 8h15"/><path d="M6 11h12"/><circle cx="7" cy="11" r="2" fill="#44305e"/><circle cx="17" cy="11" r="2" fill="#44305e"/></g>',
+ '<path fill="#f3b4ff" d="M9 3h6l3 12-3 3H9l-3-3z"/><path fill="#cab9a4" d="M9 1h6v3H9zM8 18h8l2 4H6z"/><g fill="#e42c66" stroke="none"><circle cx="12" cy="13" r="4"/><circle cx="12" cy="7" r="2"/></g><path stroke="#fff" d="M9 10l1-4"/>'
+];
+function piece(id){return '<svg viewBox="0 0 24 24" stroke="#231b2b" stroke-width="1.25" shape-rendering="crispEdges" aria-hidden="true">'+pieces[id%7]+'</svg>'}
+const randomPiece=()=>Math.floor(Math.random()*6);
+const near=(a,b)=>Math.abs(a%7-b%7)+Math.abs(Math.floor(a/7)-Math.floor(b/7))===1;
+function runs(grid){
+ const result=[];
+ for(const step of [1,7])for(let row=0;row<7;row++){
+  const start=step===1?row*7:row;
+  for(let col=0;col<7;){
+   const line=[start+col*step],type=grid[line[0]]%7;
+   col++;
+   while(col<7 && grid[start+col*step]%7===type)line.push(start+col++*step);
+   if(line.length>=3&&type!==6)result.push({line,step});
   }
-  function toggle(x) { if (over || x.open) return; x.flag = !x.flag; flags += x.flag ? 1 : -1; x.el.textContent = x.flag ? '⚑' : ''; x.el.classList.toggle('f', x.flag); upd(); }
-  function open(x) { if (x.open || x.flag) return; x.open = true; x.el.classList.add('o'); if (x.m) return; if (x.n) { x.el.textContent = x.n; x.el.dataset.n = x.n; } else nb(x).forEach(open); }
-  function hit(x) {
-    if (x.lp) { x.lp = false; return; }
-    if (over) return; if (flagMode) { toggle(x); return; } if (x.flag) return;
-    if (!started) {
-      started = true; const ex = new Set([x, ...nb(x)]); let k = 0;
-      while (k < NM) { const y = grid[Math.floor(Math.random() * grid.length)]; if (y.m || ex.has(y)) continue; y.m = true; k++; }
-      grid.forEach(y => { y.n = nb(y).filter(z => z.m).length; });
-      sess.msTimer = setInterval(() => { secs = Math.min(999, secs + 1); tm.textContent = String(secs).padStart(3, '0'); }, 1000);
-    }
-    click();
-    if (x.m) { over = true; clearInterval(sess.msTimer); grid.filter(y => y.m).forEach(y => { y.el.classList.add('o'); y.el.textContent = '✹'; }); x.el.classList.add('boom'); face.textContent = '😵'; msg.textContent = M.lose; noiseBurst(.4, .08); return; }
-    open(x);
-    if (grid.every(y => y.m || y.open)) { over = true; clearInterval(sess.msTimer); face.textContent = '😎'; msg.textContent = M.win; grid.filter(y => y.m && !y.flag).forEach(y => { y.flag = true; y.el.textContent = '⚑'; }); flags = NM; upd(); ach('mines'); }
+ }
+ return result;
+}
+function swapped(g,a,b){const x=g.slice();[x[a],x[b]]=[x[b],x[a]];return x}
+function canMove(g){
+ for(let i=0;i<49;i++)for(const j of [i+1,i+7]){
+  if(j<49&&near(i,j)&&(g[i]===6||g[j]===6||runs(swapped(g,i,j)).length))return [i,j]
+ }
+}
+function freshGrid(){
+ const g=[];
+ for(let i=0;i<49;i++){
+  let t;do{t=randomPiece()}while((i%7>1&&t===g[i-1]&&t===g[i-2])||(i>=14&&t===g[i-7]&&t===g[i-14]));
+  g.push(t)
+ }
+ return canMove(g)?g:freshGrid();
+}
+function shuffled(g){
+ for(let n=0;n<100;n++){
+  const x=g.slice();
+  for(let i=48;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}
+  if(!runs(x).length&&canMove(x))return x
+ }
+ return freshGrid()
+}
+// Resolve to a stable state before playback so closing the window cannot lose a turn.
+function resolveTurn(grid,a,b){
+ if(!near(a,b))return null;
+ let g=swapped(grid,a,b),matches=runs(g),lamp=g[a]===6||g[b]===6;
+ if(!lamp&&!matches.length)return null;
+ const frames=[];let score=0;
+ while(matches.length||lamp){
+  const hit=new Set(),newTiles=new Map();
+  if(lamp){
+   const type=g[a]===6?g[b]%7:g[a]%7;
+   g.forEach((v,i)=>{if(type===6||v%7===type||i===a||i===b)hit.add(i)});
+   lamp=false;
   }
-  const w = openWin(M.title, h('div', { class: 'ms' }, h('div', { class: 'ms-top' }, cnt, face, tm), board, flagBtn, msg), true);
-  if (w) { w.classList.add('ms-win'); reset(); }
+  for(const {line,step} of matches){
+   line.forEach(k=>hit.add(k));
+   if(line.length>=4){
+    const k=!frames.length&&line.includes(b)?b:!frames.length&&line.includes(a)?a:line[Math.floor(line.length/2)];
+    if(newTiles.get(k)!==6)newTiles.set(k,line.length>=5?6:g[k]%7+(step===1?7:14))
+   }
+  }
+  for(const k of hit)if(g[k]>=7)for(let i=0;i<7;i++)hit.add(g[k]>=14?k%7+7*i:7*Math.floor(k/7)+i);
+  const old=g.slice(),dist=Array(49).fill(0);
+  hit.forEach(i=>g[i]=null);newTiles.forEach((v,k)=>g[k]=v);
+  for(let x=0;x<7;x++){
+   let put=x+42;
+   for(let from=put;from>=0;from-=7)if(g[from]!=null){g[put]=g[from];dist[put]=(put-from)/7;put-=7}
+   const d=Math.floor(put/7)+1;
+   while(put>=0){g[put]=randomPiece();dist[put]=d;put-=7}
+  }
+  const pts=hit.size*10*(frames.length+1);score+=pts;
+  frames.push({old,hit,next:g.slice(),dist,pts});
+  matches=runs(g)
+ }
+ const mix=!canMove(g);
+ return {grid:mix?shuffled(g):g,score,frames,mix}
+}
+function winOvertime(){
+ const title=L.pc.icons.overtime;
+ const names=tr(['Сигареты','Значок','Кофе','Мигалка','Пончик','Кассета','Лава-лампа'],['Cigarettes','Badge','Coffee','Beacon','Donut','Tape','Lava lamp']);
+ const fresh=()=>({grid:freshGrid(),moves:30,score:0});
+ let game=S.shift??=fresh(),sel=-1,busy=false,down=null;
+ const root=h('section',{class:'shift'}),board=h('div',{class:'grid7'}),panel=h('div',{class:'shift-controls'});
+ const status=h('div',{class:'shift-msg','aria-live':'polite'});
+ const stats=h('div',{class:'stats7'});
+ const boss=h('button',{class:'boss',onclick:hide},tr('Маршалл идёт!','Marshall’s coming!'));
+ const help=h('button',{class:'hint7',onclick:()=>{if(busy)return;const [i,j]=canMove(game.grid);[i,j].forEach(k=>board.children[k].classList.add('suggest'))}},tr('Подсказка','Hint'));
+ const hint=tr('Меняй соседние фишки местами. Четыре в ряд дают полосу, пять — лава-лампу.','Swap neighbors to match three. Four makes a stripe, five makes a lava lamp.');
+ const cells=Array.from({length:49},(_,i)=>{
+ const btn=h('button',{class:'tile',onclick:e=>{if(!e.detail)tap(i)}});
+ btn.onpointerdown=e=>{if(busy||e.button!==0)return;down=[i,e.clientX,e.clientY];btn.setPointerCapture(e.pointerId)};
+ btn.onpointercancel=()=>down=null;
+ btn.onpointerup=e=>{
+ if(!down||busy)return;
+ const [k,x,y]=down;down=null;
+ const dx=e.clientX-x,dy=e.clientY-y;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<12)tap(k);
+ else{const j=k+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):7*Math.sign(dy));if(j>=0&&j<49&&near(k,j))move(k,j)}
+ };
+ board.append(btn);return btn
+ });
+ function draw(g,d=[]){
+ g.forEach((v,i)=>{
+ const el=cells[i];
+ el.className='tile'+(i===sel?' chosen':'')+(v>=14?' column':v>=7?' stripe':v===6?' lava':'');
+ el.innerHTML=piece(v);el.setAttribute('aria-label',(Math.floor(i/7)+1)+', '+(i%7+1)+' · '+names[v%7]+(v>=7?tr(' с полосой',' striped'):''));
+ if(d[i])el.firstElementChild.animate([{transform:'translateY(-'+d[i]*124+'%)'},{transform:'translateY(0)'}],{duration:175,easing:'ease-out'})
+ })
+ }
+ function update(){
+ stats.replaceChildren(...[[tr('Ходы','Moves'),game.moves],[tr('Очки','Score'),game.score],[tr('Рекорд','Best'),S.record||0]].map(([k,v])=>h('div',{},h('small',{},k),h('strong',{},String(v).padStart(k===tr('Ходы','Moves')?2:5,'0')))))
+ }
+ function tap(i){
+ if(busy||!game.moves)return;
+ if(sel>=0&&near(sel,i))return move(sel,i);
+ sel=sel===i?-1:i;draw(game.grid)
+ }
+ async function move(i,j){
+ if(busy||!game.moves)return;
+ busy=true;sel=-1;boss.disabled=help.disabled=true;
+ const turn=resolveTurn(game.grid,i,j);
+ draw(game.grid);
+ const speed=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
+ for(const [a,b] of [[i,j],[j,i]])cells[a].animate([{}, {transform:'translate('+(b%7-a%7)*100+'%,'+(Math.floor(b/7)-Math.floor(a/7))*100+'%)'}],{duration:110*speed,iterations:turn?1:2,direction:'alternate'});
+ if(turn){
+ game.grid=turn.grid;game.moves--;game.score+=turn.score;
+ S.record=Math.max(S.record||0,game.score);save();if(!game.moves)ach('shift');
+ await sleep(speed*105);
+ let combo=0;
+ for(const frame of turn.frames){
+ if(!w.isConnected)return;
+ combo++;draw(frame.old);frame.hit.forEach(k=>cells[k].classList.add('pop'));
+ tone([335+Math.min(combo,8)*60],.075,.035);
+ status.textContent='+'+frame.pts+(combo>1?'   × '+combo:'');
+ await sleep(speed*145);draw(frame.next,speed?frame.dist:[]);await sleep(speed*175)
+ }
+ status.textContent=turn.mix?tr('Ходов нет. Перемешала.','No moves. Shuffled.'):game.moves===1?tr('Ещё одну партию и точно за работу.','One more game, then back to work.'):combo>=5?tr('Вот бы мне за это платили.','Wish I got paid for this.'):combo>=3?tr('Неплохо, Линч.','Not bad, Lynch.'):'+'+turn.score;
+ }else{await sleep(speed*220);status.textContent=tr('Мимо. Ход не потрачен.','No match. No move lost.')}
+ if(!w.isConnected)return;
+ draw(game.grid);update();busy=false;boss.disabled=help.disabled=false;if(!game.moves)finish();
+ }
+ function hide(){
+ if(busy)return;
+ ach('boss');
+ const report=h('article',{class:'fake-report'},h('small',{},'RCSO   /   040–G   •   R. LYNCH'),h('h2',{},tr('Управление шерифа округа Риддлсайд','Riddleside County Sheriff’s Office')),h('hr'),h('h3',{},tr('Отчёт о хищении садовых гномов','Garden gnome theft report')),h('p',{},tr('Похищено — 40 шт.\nОбнаружено — 0 шт.\n\nГном, поступивший в редакцию, по описанию не подходит. У всех сорока колпаки красные. У этого зелёный.\n\nМотив преступления устанавливается.','Missing — 40\nRecovered — 0\n\nThe gnome at the newspaper office does not match the description. All forty hats were red. This one is green.\n\nMotive under investigation.')),h('button',{class:'w98btn',onclick:()=>{report.remove();root.hidden=false;caption.textContent=title+'  •  Overtime.exe'}},tr('Продолжить смену','Resume shift')));
+ root.hidden=true;caption.textContent='040-G.doc — WordPad';w.querySelector('.content').append(report)
+ }
+ function finish(){
+ const final=h('div',{class:'end-shift'},h('small',{},'R.C.S.O.   /   30 · 30'),h('h2',{},tr('Смена окончена','Shift complete')),h('b',{},game.score),h('p',{},game.score===S.record?tr('Новый рекорд. Надо удалить историю запуска приложений.','High score. Better clear my history.'):tr('Ладно. Ещё одну.','Fine. One more.')),h('button',{class:'boss',onclick:()=>{S.shift=game=fresh();save();final.remove();draw(game.grid);update();status.textContent=hint}},tr('Взять сверхурочные','Work overtime')));
+ root.append(final)
+ }
+ panel.append(h('div',{class:'overtime-title'},h('span',{html:piece(1)}),h('div',{},h('small',{},'RIDDLESIDE   /   04'),h('h2',{},title))),stats,status,help,boss);
+ root.append(board,panel);
+ const w=openWin(title+'  •  Overtime.exe',root);w.classList.add('shift-window');cur.opts.win='overtime';
+ const caption=$('.bar span',w);
+ status.textContent=hint;save();draw(game.grid);update();if(!game.moves)finish()
 }
 
 /* fine generator */
@@ -1142,8 +1665,8 @@ async function renderFine(d) {
   if (d.note) { label(T.note, 904); x.font = '700 44px Caveat, cursive'; let y2 = 956; wrapText(x, d.note, 930).slice(0, 2).forEach(l => { x.fillStyle = ink; x.fillText(l, 70, y2); y2 += 50; }); }
   label(T.officer, 1080); x.font = '58px "Marck Script", cursive'; x.fillStyle = ink; x.fillText(lang === 'ru' ? 'Р. Линч' : 'R. Lynch', 80, 1150); x.strokeStyle = '#221a14'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(60, 1166); x.lineTo(520, 1166); x.stroke();
   x.font = '20px "PT Mono", monospace'; x.fillStyle = '#6a5a48'; x.fillText(T.officerName, 60, 1196);
-  stampAt(x, 790, 1120, T.stamp, -0.2, 62);
-  x.font = '18px "PT Mono", monospace'; x.fillStyle = '#6a5a48'; x.fillText(T.pay, 60, 1240);
+  stampAt(x, 790, 1120, d.paid?tr('ОПЛАЧЕНО 06:00','PAID 06:00'):T.stamp, -0.2, d.paid?35:62);
+  x.font = '18px "PT Mono", monospace'; x.fillStyle = '#6a5a48'; x.fillText(d.paid?tr('Онлайн • 06:00 • Зачислено $136','Online • 06:00 • $136 received'):T.pay, 60, 1240);
   footer(x, W2, H2, T.foot);
   return c;
 }
@@ -1191,6 +1714,7 @@ function winFine() {
   const form = h('form', { onsubmit: async e => {
     e.preventDefault(); snd('typing', 0.35); setTimeout(() => stopSnd('typing'), 1100);
     const data = { to: to.value.trim() || F.toEx, what: what.value === '__own' ? (own.value.trim() || F.violations[0]) : what.value, sum: sum.value, note: nt.value.trim() };
+    data.paid=/^(нейт(ан)?( хьюз)?|хьюз|nat(e|han)( hughes)?|hughes)$/i.test(data.to.replace(/\s+/g,' ')) && data.what===F.violations.at(-1) && data.sum==='$136';
     const c = await renderFine(data); const pre = canvasFile(c, 'riddleside-fine.jpg'), url = pre.url;
     out.innerHTML = '';
     const im = h('img', { src: url, alt: F.title });
@@ -1200,6 +1724,7 @@ function winFine() {
       h('button', { class: 'w98btn', type: 'button', onclick: () => { out.innerHTML = ''; out.append(h('div', { class: 'ph' }, F.sub)); to.select(); } }, F.again));
     out.append(im, btns, h('div', { class: 'lp' }, isIOS ? F.longpressIOS : F.longpress));
     ach('fine');
+    if(data.paid){ach('paid');note(tr('Кто, чёрт возьми, оплачивает штрафы в шесть утра?','Who the hell pays a ticket at six in the morning?'));}
   } },
   h('label', { for: 'fto' }, F.to, to), h('label', { for: 'fwhat' }, F.what, what), own, h('label', { for: 'fsum' }, F.sum, sum), h('label', { for: 'fnote' }, F.note, nt),
   h('div', {}, h('button', { class: 'w98btn', type: 'submit' }, F.make)));
@@ -1222,7 +1747,7 @@ function buildChrome() {
 }
 function setLang(l) {
   lang = l; L = TX[l]; S.lang = l; save();
-  buildChrome(); buildScene();
+  buildChrome(); buildScene();refreshDeck();
   if (cur) renderCur();
   if (sess.intro) buildIntro();
 }
@@ -1260,7 +1785,7 @@ function enter(obs) {
   if (obs) { noiseBurst(.7, .08); setTimeout(flicker, 600); }
   if (!isTouch) setTimeout(() => document.body.classList.remove('dots'), 7000);
   setTimeout(() => $('#hint').classList.add('gone'), 9000);
-  scheduleIncoming(75000);
+  setTimeout(startExtras,1500);scheduleIncoming(75000);
   if (new Date().getHours() < 5) setTimeout(() => ach('night'), 2500);
   route();
 }
@@ -1281,10 +1806,11 @@ function boot() {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     const m = $('.modal, .drawer'); if (m) { m.remove(); return; }
-    if (cur && cur.os) { const w = $('.win', cur.os); if (w) { w.remove(); return; } }
+    if (cur && cur.os) { const w = $('.win', cur.os); if (w) { w.remove();cur.opts.win=null;refreshDeck();return; } }
     if (cur) closeOv();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { [theme, music, bed, wloop].forEach(a => a.pause()); if (AC) staticLevel(0); } else radioApply(); });
+  new MutationObserver(()=>{if(PH.ringing && deckActive)pauseDeck()}).observe(scene,{subtree:true,attributes:true,attributeFilter:['class']});
   setInterval(() => { if (sess.obs && !cur && !sess.intro && Math.random() < 0.35) { flicker(); noiseBurst(.35, .03); if (Math.random() < 0.35) snd(Math.random() < .5 ? 'whisper1' : 'whisper2', 0.22); } }, 9000);
 }
 boot();
