@@ -1285,7 +1285,8 @@ function archive(){
 function startExtras(){
  if(S.decIntro)return;
  S.decIntro=true;save();
- note(tr('28 декабря · В календаре новые серии. Пирс оставил диск на столе.','December 28 · New episodes on the calendar. Pierce left a disc on the desk.'),5200);
+ const date=new Date(D.releaseYear,D.releaseMonth-1,D.releaseDay).toLocaleDateString(lang,{day:'numeric',month:'long'});
+ note(date+tr(' · В календаре новые серии. Пирс оставил диск на столе.',' · New episodes on the calendar. Pierce left a disc on the desk.'),5200);
 }
 
 /* Draft04. The audio element outlives the CountyOS window. */

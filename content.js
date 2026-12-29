@@ -12,7 +12,7 @@ window.RS_DATA = {
     site: "c0nglomerate.github.io/riddleside"
   },
   releaseYear: 2026, releaseMonth: 12,
-  releaseDay: 28,
+  releaseDay: 29,
   numbers: { tyler: "0142", mom: "0163", diner: "0188", nate: "0131", creepy: "0117", sheriff: "101", e911: "911" }
 };
 
